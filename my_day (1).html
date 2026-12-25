@@ -1,0 +1,3298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY DAY — متتبع الحياة الشخصية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#080D18',
+              900: '#0B1120',
+              850: '#0F172A',
+              800: '#131D31',
+              750: '#18243B',
+              700: '#1E2D47',
+              600: '#2A3E5F'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-main: #0B1120;
+      --bg-card: #121B2E;
+      --bg-card-hover: #17233B;
+      --border-subtle: #1F2E49;
+      --text-primary: #E8EEF6;
+      --text-muted: #8EA1BC;
+      --accent-green: #34D399;
+      --accent-blue: #60A5FA;
+    }
+    html, body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    html[lang="en"], html[lang="en"] body {
+      font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .card-soft {
+      background: rgba(24, 36, 59, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+    .habit-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid #3B4F70;
+      background: #0F172A;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+    .habit-check:hover {
+      border-color: #34D399;
+    }
+    .habit-check:checked {
+      background: #10B981;
+      border-color: #34D399;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2306241a' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-7.5'/%3E%3C/svg%3E");
+      background-size: 14px 14px;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .nav-btn.active {
+      background: rgba(96, 165, 250, 0.14);
+      color: #93C5FD;
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+    .mobile-nav-btn.active {
+      color: #60A5FA;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #1E2D47; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2D4266; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30 selection:text-blue-200">
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:start-0 bg-[#0D1526] border-e border-[#1F2E49] z-30">
+      <div class="p-5 flex items-center justify-between border-b border-[#1F2E49]">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-bold text-base tracking-wide text-slate-100">MY DAY</div>
+            <div class="text-[11px] text-slate-400" data-i18n="tagline">استمرار، لا كمال</div>
+          </div>
+        </div>
+        <button id="langToggleDesktop" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-blue-300 transition">EN</button>
+      </div>
+      <nav id="desktopNav" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
+      <div class="p-3 border-t border-[#1F2E49]">
+        <div class="card-soft p-3 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="moon-star" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-200 truncate" id="sidebarProfileName">يومي المتوازن</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+              <span id="saveStatusText" class="text-[11px] text-slate-400 truncate"></span>
+              <button type="button" id="saveRetryBtn" class="hidden text-[10px] text-rose-300 underline hover:text-rose-200 shrink-0"></button>
+            </div>
+            <div class="text-[10px] text-slate-500 truncate mt-0.5" id="sidebarSyncBadge"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-[#0D1526]/95 backdrop-blur border-b border-[#1F2E49] px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </div>
+        <span class="font-bold text-slate-100 tracking-wide">MY DAY</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div id="mobileSaveChip" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#121B2E] border border-[#1F2E49] text-[10px] text-slate-300">
+          <span id="mobileSaveDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+          <span id="mobileSaveText"></span>
+          <button type="button" id="mobileRetryBtn" class="hidden text-rose-300 underline ms-1"></button>
+        </div>
+        <button id="langToggleMobile" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#18243B] border border-[#2A3E5F] text-blue-300">EN</button>
+        <button id="mobileMenuBtn" type="button" class="p-2 rounded-lg bg-[#18243B] border border-[#2A3E5F] text-slate-200" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer Menu -->
+    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
+      <div id="mobileDrawerBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+      <div class="relative w-72 max-w-[85vw] h-full bg-[#0D1526] border-e border-[#1F2E49] p-4 flex flex-col">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#1F2E49]">
+          <span class="font-bold text-slate-100">MY DAY</span>
+          <button id="mobileDrawerClose" type="button" class="p-1.5 rounded-lg hover:bg-[#18243B] text-slate-400">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <nav id="mobileDrawerNav" class="flex-1 overflow-y-auto space-y-1"></nav>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 lg:ms-64 min-h-screen pb-24 lg:pb-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        <div id="viewContainer" class="fade-in"></div>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0D1526]/95 backdrop-blur border-t border-[#1F2E49] px-1 py-1.5 grid grid-cols-5 gap-0.5"></nav>
+  </div>
+
+  <!-- In-page Modal -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-100"></h3>
+        <button id="modalCloseBtn" type="button" class="p-1.5 rounded-lg hover:bg-[#1E2D47] text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmOverlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="card w-full max-w-sm p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-100 mb-2"></h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 mb-5"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] hover:bg-[#223352] text-slate-200"></button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-semibold"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 start-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // MY DAY — Complete State, i18n, Seed Data, Storage & Chart Management
+    // =========================================================================
+    const STORAGE_KEY = 'my_day_life_tracker_v2';
+    let chartInstances = {};
+    let currentView = 'dashboard';
+    let statsRange = 14;
+    let taskFilter = 'all';
+    let habitCategoryFilter = 'all';
+    let confirmCallback = null;
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function offsetISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const I18N = {
+      ar: {
+        tagline: 'استمرار، لا كمال',
+        nav_dashboard: 'الرئيسية',
+        nav_routine: 'الروتين المرن',
+        nav_academic: 'الدراسة',
+        nav_quran: 'القرآن الكريم',
+        nav_fitness: 'الرياضة',
+        nav_tasks: 'المهام الطارئة',
+        nav_weekly: 'نظرة الأسبوع',
+        nav_review: 'المراجعة الأسبوعية',
+        nav_calendar: 'الجدول الدراسي',
+        nav_stats: 'الإحصائيات',
+        nav_settings: 'الإعدادات والربط',
+        greeting_morning: 'صباح الخير والبركة',
+        greeting_afternoon: 'طاب يومك بكل خير',
+        greeting_evening: 'مساء السكينة والإنجاز',
+        greeting_night: 'ليلة هادئة ومريحة',
+        philosophy: 'ابنِ الاستمرار لا الكمال. نظّم حياتك، لا تسجنها.',
+        cat_islamic: 'العادات الإسلامية',
+        cat_academic: 'العادات الدراسية',
+        cat_physical: 'الصحة البدنية',
+        cat_discipline: 'الانضباط الشخصي',
+        today_progress: 'إنجاز اليوم',
+        prayers_today: 'الصلوات',
+        quran_goal: 'حفظ القرآن',
+        study_today: 'مذاكرة اليوم',
+        sleep_hours: 'ساعات النوم',
+        add_habit: 'إضافة عادة',
+        edit: 'تعديل',
+        delete: 'حذف',
+        save: 'حفظ',
+        cancel: 'إلغاء',
+        confirm: 'تأكيد',
+        all: 'الكل',
+        done: 'مكتمل',
+        pending: 'متبقي',
+        notes: 'ملاحظات',
+        no_data: 'لا توجد بيانات مسجّلة بعد. ابدأ بتسجيل تقدمك لعرض الإحصائيات.',
+        saving_label: 'جاري الحفظ...',
+        saved_label: 'تم الحفظ',
+        save_failed_label: 'فشل الحفظ',
+        retry_label: 'إعادة المحاولة',
+        offline_queued: 'غير متصل — التعديلات محفوظة مؤقتاً',
+        no_sleep_logged: 'لم يُسجّل',
+        quality_excellent: 'ممتاز',
+        quality_good: 'جيد',
+        quality_needs_revision: 'يحتاج مراجعة',
+        priority_important: 'مهم',
+        priority_normal: 'عادي',
+        priority_optional: 'اختياري',
+        saved_toast: 'تم الحفظ بنجاح',
+        deleted_toast: 'تم الحذف',
+        updated_toast: 'تم التحديث',
+        local_mode: 'وضع محلي محفوظ',
+        supabase_ready: 'جاهز للربط بـ Supabase',
+        confirm_delete_title: 'تأكيد الحذف',
+        confirm_delete_msg: 'هل أنت متأكد من حذف هذا العنصر؟ لا يمكن التراجع عن هذه الخطوة.',
+        days_short: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+        days_en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      },
+      en: {
+        tagline: 'Consistency, not perfection',
+        nav_dashboard: 'Dashboard',
+        nav_routine: 'Flexible Routine',
+        nav_academic: 'Academic',
+        nav_quran: 'Quran Tracker',
+        nav_fitness: 'Fitness',
+        nav_tasks: 'Unexpected Tasks',
+        nav_weekly: 'Weekly Overview',
+        nav_review: 'Weekly Review',
+        nav_calendar: 'School Calendar',
+        nav_stats: 'Statistics',
+        nav_settings: 'Settings & Sync',
+        greeting_morning: 'Good morning',
+        greeting_afternoon: 'Good afternoon',
+        greeting_evening: 'Good evening',
+        greeting_night: 'Wishing you a calm night',
+        philosophy: "Build consistency, not perfection. Organize your life, don't imprison it.",
+        cat_islamic: 'Islamic Habits',
+        cat_academic: 'Academic Habits',
+        cat_physical: 'Physical Health',
+        cat_discipline: 'Personal Discipline',
+        today_progress: "Today's Completion",
+        prayers_today: 'Prayers',
+        quran_goal: 'Quran Memorization',
+        study_today: 'Study Today',
+        sleep_hours: 'Sleep Hours',
+        add_habit: 'Add Habit',
+        edit: 'Edit',
+        delete: 'Delete',
+        save: 'Save',
+        cancel: 'Cancel',
+        confirm: 'Confirm',
+        all: 'All',
+        done: 'Done',
+        pending: 'Pending',
+        notes: 'Notes',
+        no_data: 'No data recorded yet. Start tracking your progress to see your statistics.',
+        saving_label: 'Saving...',
+        saved_label: 'Saved',
+        save_failed_label: 'Save failed',
+        retry_label: 'Retry',
+        offline_queued: 'Offline — changes queued safely',
+        no_sleep_logged: 'Not logged',
+        quality_excellent: 'Excellent',
+        quality_good: 'Good',
+        quality_needs_revision: 'Needs revision',
+        priority_important: 'Important',
+        priority_normal: 'Normal',
+        priority_optional: 'Optional',
+        saved_toast: 'Saved successfully',
+        deleted_toast: 'Deleted',
+        updated_toast: 'Updated',
+        local_mode: 'Saved locally',
+        supabase_ready: 'Supabase ready',
+        confirm_delete_title: 'Confirm Deletion',
+        confirm_delete_msg: 'Are you sure you want to delete this item? This action cannot be undone.',
+        days_short: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        days_en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      }
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key] || key;
+    }
+
+    function createDefaultState() {
+      const tdy = todayISO();
+      const habits = [
+        // A. Islamic habits
+        { id: 'h_fajr', title: 'صلاة الفجر', titleEn: 'Fajr Prayer', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', isPrayer: true },
+        { id: 'h_dhuhr', title: 'صلاة الظهر', titleEn: 'Dhuhr Prayer', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', isPrayer: true },
+        { id: 'h_asr', title: 'صلاة العصر', titleEn: 'Asr Prayer', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', isPrayer: true },
+        { id: 'h_maghrib', title: 'صلاة المغرب', titleEn: 'Maghrib Prayer', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', isPrayer: true },
+        { id: 'h_isha', title: 'صلاة العشاء', titleEn: 'Isha Prayer', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', isPrayer: true },
+        { id: 'h_quran', title: 'حفظ ثمن جديد من القرآن', titleEn: 'Memorize 1 new eighth (Thumn)', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: 'بعد صلاة الفجر غالباً' },
+        { id: 'h_adhkar_am', title: 'أذكار الصباح', titleEn: 'Morning Adhkar', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_adhkar_pm', title: 'أذكار المساء', titleEn: 'Evening Adhkar', category: 'islamic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        // B. Academic habits
+        { id: 'h_rev_lessons', title: 'مراجعة دروس اليوم', titleEn: "Review today's lessons", category: 'academic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_deep_study', title: 'الدراسة العميقة', titleEn: 'Deep study session', category: 'academic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_exercises', title: 'حل التمارين', titleEn: 'Solve practice exercises', category: 'academic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_weak_subj', title: 'مراجعة المواد الضعيفة', titleEn: 'Review weak subjects', category: 'academic', active: true, freq: 'weekdays', weekdays: [0,1,2,3,4,6], notes: '' },
+        { id: 'h_homework', title: 'إنجاز الواجبات المدرسية', titleEn: 'Complete school homework', category: 'academic', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        // C. Physical health
+        { id: 'h_workout', title: 'تنفيذ التدريب الرياضي حسب البرنامج', titleEn: 'Follow scheduled workout', category: 'physical', active: true, freq: 'weekdays', weekdays: [1,3,6], notes: 'الإثنين، الأربعاء، السبت' },
+        { id: 'h_walk', title: 'المشي أو النشاط البدني', titleEn: 'Walking or physical activity', category: 'physical', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_water', title: 'شرب الماء بانتظام', titleEn: 'Drink water regularly', category: 'physical', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_sleep', title: 'النوم الكافي', titleEn: 'Adequate sleep', category: 'physical', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '7 - 8 ساعات' },
+        // D. Personal discipline
+        { id: 'h_phone', title: 'تقليل استعمال الهاتف', titleEn: 'Reduce phone usage', category: 'discipline', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_reading', title: 'القراءة', titleEn: 'Reading', category: 'discipline', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_room', title: 'المحافظة على ترتيب الغرفة', titleEn: 'Keep room tidy', category: 'discipline', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' },
+        { id: 'h_rest', title: 'تخصيص وقت للراحة', titleEn: 'Dedicated rest time', category: 'discipline', active: true, freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '' }
+      ];
+
+      // Zero Fake Data: all completion states start completely empty
+      const completions = {};
+
+      const routines = [
+        {
+          id: 'r_morning',
+          slug: 'morning',
+          titleAr: 'روتين الصباح',
+          titleEn: 'Morning Routine',
+          hintAr: 'الاستيقاظ حوالي 05:30 — تسلسل مرن بدون توقيت صارم',
+          hintEn: 'Wake up around 05:30 — flexible sequence',
+          items: [
+            { id: 'ri_1', title: 'الاستيقاظ', titleEn: 'Wake up', doneDate: '' },
+            { id: 'ri_2', title: 'الوضوء', titleEn: 'Perform Wudu', doneDate: '' },
+            { id: 'ri_3', title: 'صلاة الفجر', titleEn: 'Pray Fajr', doneDate: '' },
+            { id: 'ri_4', title: 'حفظ ثمن جديد من القرآن', titleEn: 'Memorize one eighth (Thumn) of Quran', doneDate: '' },
+            { id: 'ri_5', title: 'أذكار الصباح', titleEn: 'Morning Adhkar', doneDate: '' },
+            { id: 'ri_6', title: 'الفطور والاستعداد', titleEn: 'Breakfast and preparation', doneDate: '' },
+            { id: 'ri_7', title: 'نشاط مفيد أو استراحة قبل الذهاب للمدرسة', titleEn: 'Something useful or relaxing before school', doneDate: '' }
+          ]
+        },
+        {
+          id: 'r_before_school',
+          slug: 'before_school',
+          titleAr: 'قبل المدرسة',
+          titleEn: 'Before School',
+          hintAr: 'تجهيز هادئ للخروج دون استعجال',
+          hintEn: 'Calm preparation before leaving',
+          items: [
+            { id: 'ri_8', title: 'مراجعة سريعة للواجبات وحقيبة الدراسة', titleEn: 'Quick check of homework & school bag', doneDate: '' },
+            { id: 'ri_9', title: 'شرب كوب ماء وتفقد الجدول الدراسي', titleEn: 'Drink water & glance at schedule', doneDate: '' }
+          ]
+        },
+        {
+          id: 'r_after_school',
+          slug: 'after_school',
+          titleAr: 'بعد المدرسة',
+          titleEn: 'After School',
+          hintAr: 'استراحة قصيرة أولاً ثم إنجاز خفيف ومنظّم',
+          hintEn: 'Short break first, then focused tasks',
+          items: [
+            { id: 'ri_10', title: 'الصلاة وتغيير الملابس وتناول وجبة', titleEn: 'Pray, change, and eat a meal', doneDate: '' },
+            { id: 'ri_11', title: 'استراحة هادئة لاستعادة الطاقة', titleEn: 'Calm break to recharge', doneDate: '' },
+            { id: 'ri_12', title: 'مراجعة دروس اليوم وحل التمارين', titleEn: "Review today's lessons & exercises", doneDate: '' }
+          ]
+        },
+        {
+          id: 'r_evening',
+          slug: 'evening',
+          titleAr: 'الروتين المسائي',
+          titleEn: 'Evening Routine',
+          hintAr: 'أذكار المساء، توازن، وترتيب بسيط',
+          hintEn: 'Evening adhkar, balance & light tidy-up',
+          items: [
+            { id: 'ri_13', title: 'أذكار المساء وصلاة المغرب والعشاء', titleEn: 'Evening adhkar, Maghrib & Isha', doneDate: '' },
+            { id: 'ri_14', title: 'مراجعة حفظ القرآن أو قراءة هادئة', titleEn: 'Quran revision or calm reading', doneDate: '' },
+            { id: 'ri_15', title: 'ترتيب الغرفة وتجهيز ملابس الغد', titleEn: 'Tidy room & prepare tomorrow items', doneDate: '' }
+          ]
+        },
+        {
+          id: 'r_before_sleep',
+          slug: 'before_sleep',
+          titleAr: 'قبل النوم',
+          titleEn: 'Before Sleep',
+          hintAr: 'إبعاد الهاتف والاستعداد لنوم عميق',
+          hintEn: 'Step away from screens for restful sleep',
+          items: [
+            { id: 'ri_16', title: 'إبعاد الهاتف قبل النوم بنصف ساعة', titleEn: 'Put phone away 30 min before bed', doneDate: '' },
+            { id: 'ri_17', title: 'أذكار النوم ومراجعة هادئة لليوم', titleEn: 'Sleep adhkar & quiet reflection', doneDate: '' }
+          ]
+        }
+      ];
+
+      const subjects = [
+        { id: 's_math', nameAr: 'الرياضيات', nameEn: 'Mathematics', color: '#60A5FA' },
+        { id: 's_pc', nameAr: 'الفيزياء والكيمياء', nameEn: 'Physics & Chemistry', color: '#818CF8' },
+        { id: 's_svt', nameAr: 'علوم الحياة والأرض (SVT)', nameEn: 'SVT', color: '#34D399' },
+        { id: 's_fr', nameAr: 'الفرنسية', nameEn: 'French', color: '#F59E0B' },
+        { id: 's_en', nameAr: 'الإنجليزية', nameEn: 'English', color: '#38BDF8' },
+        { id: 's_ar', nameAr: 'العربية', nameEn: 'Arabic', color: '#A78BFA' },
+        { id: 's_phil', nameAr: 'الفلسفة', nameEn: 'Philosophy', color: '#F472B6' },
+        { id: 's_isl', nameAr: 'التربية الإسلامية', nameEn: 'Islamic Education', color: '#10B981' },
+        { id: 's_soc', nameAr: 'الاجتماعيات', nameEn: 'Social Studies', color: '#FB923C' },
+        { id: 's_pe', nameAr: 'التربية البدنية', nameEn: 'Physical Education', color: '#2DD4BF' },
+        { id: 's_cs', nameAr: 'المعلوميات', nameEn: 'Computer Science', color: '#94A3B8' }
+      ];
+
+      const studySessions = [];
+
+      const exams = [];
+
+      const quranEntries = [];
+
+      const quranRevisions = [];
+
+      const workouts = [
+        {
+          id: 'w_mon',
+          titleAr: 'الجزء العلوي',
+          titleEn: 'Upper Body',
+          plannedWeekday: 1,
+          scheduledDate: '',
+          status: 'planned',
+          exercises: [
+            { id: uid('e'), name: 'تمرين الضغط (Push-ups)', sets: 3, reps: '10-15', done: false, note: '' },
+            { id: uid('e'), name: 'ضغط الأكتاف المنزلي (Pike Push-ups)', sets: 3, reps: '8-12', done: false, note: '' },
+            { id: uid('e'), name: 'تمارين الترايسبس على الكرسي (Dips)', sets: 3, reps: '10-12', done: false, note: '' },
+            { id: uid('e'), name: 'بلانك (Plank)', sets: 3, reps: '45s', done: false, note: '' }
+          ]
+        },
+        {
+          id: 'w_wed',
+          titleAr: 'الجزء السفلي',
+          titleEn: 'Lower Body',
+          plannedWeekday: 3,
+          scheduledDate: '',
+          status: 'planned',
+          exercises: [
+            { id: uid('e'), name: 'سكوات (Squats)', sets: 4, reps: '15-20', done: false, note: '' },
+            { id: uid('e'), name: 'الطعنات (Lunges)', sets: 3, reps: '12 لكل رجل', done: false, note: '' },
+            { id: uid('e'), name: 'رفع الساق/السمانة (Calf Raises)', sets: 3, reps: '20', done: false, note: '' },
+            { id: uid('e'), name: 'جسر المؤخرة (Glute Bridge)', sets: 3, reps: '15', done: false, note: '' }
+          ]
+        },
+        {
+          id: 'w_sat',
+          titleAr: 'جسم كامل',
+          titleEn: 'Full Body',
+          plannedWeekday: 6,
+          scheduledDate: '',
+          status: 'planned',
+          exercises: [
+            { id: uid('e'), name: 'بيربي خفيف (Burpees)', sets: 3, reps: '8-10', done: false, note: '' },
+            { id: uid('e'), name: 'ضغط + سكوات متتابع', sets: 3, reps: '12', done: false, note: '' },
+            { id: uid('e'), name: 'تسلق الجبل (Mountain Climbers)', sets: 3, reps: '30s', done: false, note: '' },
+            { id: uid('e'), name: 'إطالات كاملة للجسم', sets: 1, reps: '5 min', done: false, note: '' }
+          ]
+        }
+      ];
+
+      const workoutHistory = [];
+
+      const unexpectedTasks = [];
+
+      const sleepLogs = {};
+
+      // Fixed occupied school commitments (EXACT slots requested)
+      const schoolCommitments = [
+        { id: uid('sc'), weekday: 1, start: '08:00', end: '12:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 1, start: '16:00', end: '18:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 2, start: '08:00', end: '11:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 2, start: '14:00', end: '18:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 3, start: '09:00', end: '12:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 3, start: '14:00', end: '18:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 4, start: '09:00', end: '12:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 4, start: '14:00', end: '18:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 5, start: '08:00', end: '12:00', label: 'المدرسة', notes: '' },
+        { id: uid('sc'), weekday: 6, start: '14:30', end: '17:00', label: 'التزام دراسي', notes: '' },
+        { id: uid('sc'), weekday: 0, start: '15:00', end: '17:00', label: 'التزام دراسي', notes: 'أو حتى 18:00 حسب الحاجة' }
+      ];
+
+      const weeklyReviews = [];
+
+      return {
+        lang: 'ar',
+        profileName: 'يومي المتوازن',
+        supabaseUrl: '',
+        supabaseAnonKey: '',
+        quranBaselineHizb: 0,
+        quranBaselineThumn: 0,
+        quranBaselineConfirmed: false,
+        syncVersion: 1,
+        habits,
+        completions,
+        routines,
+        subjects,
+        studySessions,
+        exams,
+        quranEntries,
+        quranRevisions,
+        workouts,
+        workoutHistory,
+        unexpectedTasks,
+        sleepLogs,
+        schoolCommitments,
+        weeklyReviews
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(createDefaultState(), parsed);
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    // =========================================================================
+    // Auto-Save Engine: status indicator, debouncing, offline queue & Supabase
+    // =========================================================================
+    let saveStatus = 'idle'; // idle | saving | saved | error | offline
+    let isSyncingRemote = false;
+    let pendingRemoteSync = false;
+    let retryTimer = null;
+    let retryAttempts = 0;
+    let debounceTimers = {};
+    let supaClient = null;
+    let supaUser = null;
+
+    function updateSaveStatusUI(status, customText = '') {
+      saveStatus = status;
+      const dot = document.getElementById('saveStatusDot');
+      const txt = document.getElementById('saveStatusText');
+      const retryBtn = document.getElementById('saveRetryBtn');
+      const mDot = document.getElementById('mobileSaveDot');
+      const mTxt = document.getElementById('mobileSaveText');
+      const mRetry = document.getElementById('mobileRetryBtn');
+
+      let color = 'bg-slate-500';
+      let label = customText || '';
+      let showRetry = false;
+
+      if (status === 'saving') { color = 'bg-blue-400 animate-pulse'; label = t('saving_label'); }
+      else if (status === 'saved') { color = 'bg-emerald-400'; label = t('saved_label'); }
+      else if (status === 'error') { color = 'bg-rose-400'; label = t('save_failed_label'); showRetry = true; }
+      else if (status === 'offline') { color = 'bg-amber-400'; label = t('offline_queued'); showRetry = true; }
+      else { color = 'bg-slate-500'; label = state.lang === 'ar' ? 'جاهز' : 'Ready'; }
+
+      if (dot) dot.className = `w-2 h-2 rounded-full shrink-0 ${color}`;
+      if (txt) txt.textContent = label;
+      if (retryBtn) { retryBtn.textContent = t('retry_label'); retryBtn.classList.toggle('hidden', !showRetry); }
+      if (mDot) mDot.className = `w-1.5 h-1.5 rounded-full ${color}`;
+      if (mTxt) mTxt.textContent = label;
+      if (mRetry) { mRetry.textContent = t('retry_label'); mRetry.classList.toggle('hidden', !showRetry); }
+    }
+
+    function initSupabaseClient() {
+      if (state.supabaseUrl && state.supabaseAnonKey && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          supaClient = window.supabase.createClient(state.supabaseUrl, state.supabaseAnonKey);
+          supaClient.auth.getUser().then(({ data }) => {
+            supaUser = data?.user || null;
+            if (supaUser) pullFromSupabase();
+          }).catch(() => {});
+        } catch (e) {
+          supaClient = null;
+        }
+      } else {
+        supaClient = null;
+        supaUser = null;
+      }
+    }
+
+    async function pushToSupabase() {
+      if (!supaClient || !supaUser) return true; // Local-only confirmed
+      if (!navigator.onLine) {
+        pendingRemoteSync = true;
+        updateSaveStatusUI('offline');
+        return false;
+      }
+      if (isSyncingRemote) {
+        pendingRemoteSync = true;
+        return false;
+      }
+      isSyncingRemote = true;
+      updateSaveStatusUI('saving');
+      try {
+        const snapshot = Object.assign({}, state);
+        delete snapshot.supabaseAnonKey;
+        const { error } = await supaClient.from('user_app_state').upsert({
+          user_id: supaUser.id,
+          payload: snapshot,
+          sync_version: Number(state.syncVersion || 1),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+        if (error) throw error;
+        retryAttempts = 0;
+        pendingRemoteSync = false;
+        updateSaveStatusUI('saved');
+        return true;
+      } catch (e) {
+        pendingRemoteSync = true;
+        updateSaveStatusUI('error');
+        if (retryAttempts < 3) {
+          retryAttempts++;
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => { pushToSupabase(); }, retryAttempts * 2500);
+        }
+        return false;
+      } finally {
+        isSyncingRemote = false;
+        if (pendingRemoteSync && navigator.onLine && retryAttempts === 0) {
+          pushToSupabase();
+        }
+      }
+    }
+
+    async function pullFromSupabase() {
+      if (!supaClient || !supaUser || !navigator.onLine) return;
+      try {
+        const { data, error } = await supaClient.from('user_app_state').select('payload, sync_version').eq('user_id', supaUser.id).maybeSingle();
+        if (!error && data && data.payload && Number(data.sync_version || 0) > Number(state.syncVersion || 0)) {
+          state = Object.assign(createDefaultState(), data.payload, {
+            supabaseUrl: state.supabaseUrl,
+            supabaseAnonKey: state.supabaseAnonKey
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          applyLanguage();
+          updateSaveStatusUI('saved');
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      state.syncVersion = Number(state.syncVersion || 1) + 1;
+      updateSaveStatusUI('saving');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        updateSaveStatusUI('error');
+        return;
+      }
+      if (supaClient && supaUser) {
+        pushToSupabase();
+      } else {
+        // Never flash "Saved" instantaneously without confirming write completion
+        setTimeout(() => {
+          if (saveStatus === 'saving') updateSaveStatusUI('saved');
+        }, 120);
+      }
+    }
+
+    function debouncedSave(key, delay = 450) {
+      updateSaveStatusUI('saving');
+      clearTimeout(debounceTimers[key]);
+      debounceTimers[key] = setTimeout(() => {
+        saveState();
+      }, delay);
+    }
+
+    window.addEventListener('online', () => {
+      if (pendingRemoteSync) pushToSupabase();
+    });
+    window.addEventListener('offline', () => {
+      if (supaClient && supaUser) updateSaveStatusUI('offline');
+    });
+    document.getElementById('saveRetryBtn')?.addEventListener('click', () => { retryAttempts = 0; pushToSupabase(); });
+    document.getElementById('mobileRetryBtn')?.addEventListener('click', () => { retryAttempts = 0; pushToSupabase(); });
+
+    let state = loadState();
+
+    // =========================================================================
+    // UI Helpers: Toast, Modals, Confirm
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const color = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+          : 'bg-[#18243B]/95 border-blue-400/40 text-blue-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-sm shadow-lg fade-in ${color}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = '';
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title || t('confirm_delete_title');
+      document.getElementById('confirmMessage').textContent = message || t('confirm_delete_msg');
+      document.getElementById('confirmCancelBtn').textContent = t('cancel');
+      document.getElementById('confirmOkBtn').textContent = t('confirm');
+      confirmCallback = onConfirm;
+      document.getElementById('confirmOverlay').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmOverlay').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const cb = confirmCallback;
+      closeConfirm();
+      if (cb) cb();
+    });
+
+    function destroyCharts() {
+      Object.values(chartInstances).forEach(ch => {
+        try { ch.destroy(); } catch (e) {}
+      });
+      chartInstances = {};
+    }
+
+    // =========================================================================
+    // Language & Navigation
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', icon: 'layout-dashboard', key: 'nav_dashboard', mobile: true },
+      { id: 'routine', icon: 'sunrise', key: 'nav_routine', mobile: true },
+      { id: 'academic', icon: 'book-open', key: 'nav_academic', mobile: true },
+      { id: 'quran', icon: 'book-heart', key: 'nav_quran', mobile: true },
+      { id: 'fitness', icon: 'dumbbell', key: 'nav_fitness', mobile: false },
+      { id: 'tasks', icon: 'check-square', key: 'nav_tasks', mobile: true },
+      { id: 'weekly', icon: 'calendar-check', key: 'nav_weekly', mobile: false },
+      { id: 'review', icon: 'pen-line', key: 'nav_review', mobile: false },
+      { id: 'calendar', icon: 'calendar-days', key: 'nav_calendar', mobile: false },
+      { id: 'stats', icon: 'bar-chart-3', key: 'nav_stats', mobile: false },
+      { id: 'settings', icon: 'settings', key: 'nav_settings', mobile: false }
+    ];
+
+    function applyLanguage() {
+      const isAr = state.lang === 'ar';
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      document.getElementById('langToggleDesktop').textContent = isAr ? 'EN' : 'عربي';
+      document.getElementById('langToggleMobile').textContent = isAr ? 'EN' : 'عربي';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.getElementById('sidebarProfileName').textContent = state.profileName || (isAr ? 'يومي المتوازن' : 'My Balanced Day');
+      document.getElementById('sidebarSyncBadge').textContent = (state.supabaseUrl && state.supabaseAnonKey) ? t('supabase_ready') : t('local_mode');
+      renderNavs();
+      renderView();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'ar' ? 'en' : 'ar';
+      saveState();
+      applyLanguage();
+    }
+
+    document.getElementById('langToggleDesktop').addEventListener('click', toggleLang);
+    document.getElementById('langToggleMobile').addEventListener('click', toggleLang);
+
+    function renderNavs() {
+      const makeBtn = (item, isDrawer = false) => `
+        <button type="button" data-nav="${item.id}" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm border border-transparent text-slate-300 hover:bg-[#162238] hover:text-slate-100 transition ${currentView === item.id ? 'active font-semibold' : ''}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">${esc(t(item.key))}</span>
+        </button>`;
+      document.getElementById('desktopNav').innerHTML = NAV_ITEMS.map(i => makeBtn(i)).join('');
+      document.getElementById('mobileDrawerNav').innerHTML = NAV_ITEMS.map(i => makeBtn(i, true)).join('');
+
+      document.getElementById('mobileBottomNav').innerHTML = NAV_ITEMS.filter(i => i.mobile).map(item => `
+        <button type="button" data-nav="${item.id}" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] text-slate-400 hover:text-slate-200 transition ${currentView === item.id ? 'active font-semibold' : ''}">
+          <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
+          <span class="truncate max-w-full px-1">${esc(t(item.key).split(' ')[0])}</span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentView = btn.dataset.nav;
+          document.getElementById('mobileDrawer').classList.add('hidden');
+          renderNavs();
+          renderView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      lucide.createIcons();
+    }
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mobileDrawer').classList.remove('hidden');
+    });
+    document.getElementById('mobileDrawerClose').addEventListener('click', () => {
+      document.getElementById('mobileDrawer').classList.add('hidden');
+    });
+    document.getElementById('mobileDrawerBackdrop').addEventListener('click', () => {
+      document.getElementById('mobileDrawer').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // Domain Helpers
+    // =========================================================================
+    function isHabitDueOn(habit, isoDate) {
+      if (!habit.active) return false;
+      if (habit.freq === 'daily') return true;
+      const d = new Date(isoDate + 'T12:00:00');
+      return Array.isArray(habit.weekdays) ? habit.weekdays.includes(d.getDay()) : true;
+    }
+
+    function getHabitLabel(h) {
+      return state.lang === 'en' && h.titleEn ? h.titleEn : h.title;
+    }
+
+    function getSubjectLabel(subjId) {
+      const s = state.subjects.find(x => x.id === subjId);
+      if (!s) return subjId;
+      return state.lang === 'en' ? s.nameEn : s.nameAr;
+    }
+
+    function getDayCompletionStats(isoDate) {
+      const due = state.habits.filter(h => isHabitDueOn(h, isoDate));
+      const compMap = state.completions[isoDate] || {};
+      const doneCount = due.filter(h => compMap[h.id]).length;
+      const pct = due.length ? Math.round((doneCount / due.length) * 100) : 0;
+      const prayers = state.habits.filter(h => h.isPrayer && h.active);
+      const prayersDone = prayers.filter(h => compMap[h.id]).length;
+      return { dueCount: due.length, doneCount, pct, prayersDone, prayersTotal: prayers.length };
+    }
+
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h < 12) return t('greeting_morning');
+      if (h < 17) return t('greeting_afternoon');
+      if (h < 22) return t('greeting_evening');
+      return t('greeting_night');
+    }
+
+    function formatDisplayDate() {
+      const locale = state.lang === 'ar' ? 'ar-MA' : 'en-US';
+      try {
+        return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      } catch (e) {
+        return todayISO();
+      }
+    }
+
+    function getQuranTotalHizb() {
+      // Base 14 Hizb + unique newly memorized entries beyond baseline
+      const baselineThumn = (Number(state.quranBaselineHizb) || 0) * 8 + (Number(state.quranBaselineThumn) || 0);
+      const totalThumn = baselineThumn + state.quranEntries.length;
+      return {
+        totalThumn,
+        hizb: Math.floor(totalThumn / 8),
+        remThumn: totalThumn % 8,
+        pct: Math.min(100, Math.round((totalThumn / 480) * 1000) / 10)
+      };
+    }
+
+    function getWeekdayName(idx) {
+      return state.lang === 'ar' ? I18N.ar.days_short[idx] : I18N.en.days_short[idx];
+    }
+
+    // =========================================================================
+    // View Router
+    // =========================================================================
+    function renderView() {
+      destroyCharts();
+      const container = document.getElementById('viewContainer');
+      switch (currentView) {
+        case 'dashboard': container.innerHTML = renderDashboard(); bindDashboard(); break;
+        case 'routine': container.innerHTML = renderRoutine(); bindRoutine(); break;
+        case 'academic': container.innerHTML = renderAcademic(); bindAcademic(); break;
+        case 'quran': container.innerHTML = renderQuran(); bindQuran(); break;
+        case 'fitness': container.innerHTML = renderFitness(); bindFitness(); break;
+        case 'tasks': container.innerHTML = renderTasks(); bindTasks(); break;
+        case 'weekly': container.innerHTML = renderWeekly(); bindWeekly(); break;
+        case 'review': container.innerHTML = renderReview(); bindReview(); break;
+        case 'calendar': container.innerHTML = renderCalendar(); bindCalendar(); break;
+        case 'stats': container.innerHTML = renderStats(); bindStats(); break;
+        case 'settings': container.innerHTML = renderSettings(); bindSettings(); break;
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 1. DASHBOARD VIEW
+    // =========================================================================
+    function renderDashboard() {
+      const tdy = todayISO();
+      const stats = getDayCompletionStats(tdy);
+      const studyTodayMins = state.studySessions.filter(s => s.date === tdy).reduce((a, b) => a + Number(b.duration || 0), 0);
+      const sleepToday = state.sleepLogs[tdy] || null;
+      const qStats = getQuranTotalHizb();
+      const qToday = state.quranEntries.filter(q => q.date === tdy).length;
+      const compMap = state.completions[tdy] || {};
+      const pendingTasks = state.unexpectedTasks.filter(t => !t.done).slice(0, 3);
+      const morningRoutine = state.routines.find(r => r.slug === 'morning');
+      const morningDone = morningRoutine ? morningRoutine.items.filter(i => i.doneDate === tdy).length : 0;
+      const morningTotal = morningRoutine ? morningRoutine.items.length : 0;
+
+      const categories = [
+        { key: 'islamic', label: t('cat_islamic'), icon: 'moon-star', accent: 'text-emerald-400' },
+        { key: 'academic', label: t('cat_academic'), icon: 'book-open', accent: 'text-blue-400' },
+        { key: 'physical', label: t('cat_physical'), icon: 'heart-pulse', accent: 'text-teal-400' },
+        { key: 'discipline', label: t('cat_discipline'), icon: 'compass', accent: 'text-indigo-400' }
+      ];
+
+      const visibleCats = habitCategoryFilter === 'all' ? categories : categories.filter(c => c.key === habitCategoryFilter);
+
+      const habitSectionsHtml = visibleCats.map(cat => {
+        const items = state.habits.filter(h => h.category === cat.key);
+        const rows = items.map(h => {
+          const isDue = isHabitDueOn(h, tdy);
+          const isDone = !!compMap[h.id];
+          return `
+            <div class="flex items-start gap-3 p-3 rounded-xl border ${isDone ? 'bg-emerald-500/8 border-emerald-500/25' : 'bg-[#0F172A]/70 border-[#1F2E49]'} ${!h.active ? 'opacity-50' : ''} transition">
+              <input type="checkbox" class="habit-check mt-0.5" data-toggle-habit="${h.id}" ${isDone ? 'checked' : ''} ${!h.active ? 'disabled' : ''} />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-medium ${isDone ? 'line-through text-emerald-200/80' : 'text-slate-100'}">${esc(getHabitLabel(h))}</span>
+                  ${!h.active ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300">${state.lang === 'ar' ? 'متوقفة مؤقتاً' : 'Paused'}</span>` : ''}
+                  ${h.freq === 'weekdays' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300">${state.lang === 'ar' ? 'أيام محددة' : 'Scheduled days'}</span>` : ''}
+                  ${h.active && !isDue ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${state.lang === 'ar' ? 'ليست لليوم' : 'Off today'}</span>` : ''}
+                </div>
+                ${h.notes ? `<p class="text-xs text-slate-400 mt-0.5">${esc(h.notes)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-edit-habit="${h.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-300 hover:bg-[#1E2D47]" title="${t('edit')}">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-pause-habit="${h.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-[#1E2D47]" title="${h.active ? (state.lang === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (state.lang === 'ar' ? 'تفعيل' : 'Enable')}">
+                  <i data-lucide="${h.active ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-del-habit="${h.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-[#1E2D47]" title="${t('delete')}">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+        return `
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="${cat.icon}" class="w-4 h-4 ${cat.accent}"></i>
+                <h3 class="font-bold text-sm sm:text-base text-slate-100">${esc(cat.label)}</h3>
+              </div>
+              <span class="text-xs text-slate-400">${items.filter(h => isHabitDueOn(h, tdy) && compMap[h.id]).length}/${items.filter(h => isHabitDueOn(h, tdy)).length}</span>
+            </div>
+            <div class="space-y-2">${rows || `<p class="text-sm text-slate-400">${t('no_data')}</p>`}</div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="space-y-6">
+          <!-- Welcome Header -->
+          <section class="card p-5 sm:p-6 bg-gradient-to-br from-[#121D34] via-[#121B2E] to-[#0F1B2C]">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div>
+                <p class="text-xs font-medium text-blue-300 mb-1">${esc(formatDisplayDate())}</p>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-100">${esc(getGreeting())}</h1>
+                <p class="text-sm text-slate-400 mt-1.5 max-w-xl">${esc(t('philosophy'))}</p>
+              </div>
+              <div class="flex items-center gap-4 card-soft px-4 py-3 self-start md:self-auto">
+                <div class="relative w-16 h-16 flex items-center justify-center shrink-0">
+                  <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#1E2D47" stroke-width="6"></circle>
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round"
+                      stroke-dasharray="${2 * Math.PI * 26}" stroke-dashoffset="${2 * Math.PI * 26 * (1 - stats.pct / 100)}"></circle>
+                  </svg>
+                  <span class="absolute text-sm font-bold text-emerald-300">${stats.pct}%</span>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-400">${esc(t('today_progress'))}</div>
+                  <div class="text-lg font-bold text-slate-100 inline-block" dir="ltr">${stats.doneCount} / ${stats.dueCount}</div>
+                  <div class="text-[11px] ${stats.doneCount > 0 ? 'text-emerald-400' : 'text-slate-400'}">${stats.doneCount > 0 ? (state.lang === 'ar' ? 'تقدم هادئ ومستمر' : 'Steady progress') : (state.lang === 'ar' ? 'لم يُسجّل إنجاز اليوم بعد' : 'No habits completed yet')}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick KPI Row -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="card p-4">
+              <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+                <span>${t('prayers_today')}</span>
+                <i data-lucide="moon" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <div class="text-xl font-bold text-slate-100 inline-block" dir="ltr">${stats.prayersDone} / ${stats.prayersTotal}</div>
+            </div>
+            <div class="card p-4">
+              <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+                <span>${t('quran_goal')}</span>
+                <i data-lucide="book-heart" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <div class="text-xl font-bold text-slate-100">${qToday > 0 ? (state.lang === 'ar' ? `${qToday} ثمن` : `${qToday} thumn`) : (state.lang === 'ar' ? 'لم يُسجّل' : 'Not yet')}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${state.lang === 'ar' ? `الإجمالي: ${qStats.hizb} حزب` : `Total: ${qStats.hizb} Hizb`}</div>
+            </div>
+            <div class="card p-4">
+              <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+                <span>${t('study_today')}</span>
+                <i data-lucide="clock" class="w-4 h-4 text-blue-400"></i>
+              </div>
+              <div class="text-xl font-bold text-slate-100">${studyTodayMins} <span class="text-xs font-normal text-slate-400">${state.lang === 'ar' ? 'د' : 'm'}</span></div>
+            </div>
+            <div class="card p-4 cursor-pointer hover:border-blue-400/40" id="sleepQuickBtn">
+              <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+                <span>${t('sleep_hours')}</span>
+                <i data-lucide="bed-double" class="w-4 h-4 text-indigo-400"></i>
+              </div>
+              <div class="text-xl font-bold text-slate-100">${sleepToday ? `${sleepToday.hours} <span class="text-xs font-normal text-slate-400">${state.lang === 'ar' ? 'س' : 'h'}</span>` : `<span class="text-sm font-medium text-slate-400">${t('no_sleep_logged')}</span>`}</div>
+              <div class="text-[11px] text-blue-300 mt-0.5">${state.lang === 'ar' ? 'انقر للتحديث' : 'Tap to log'}</div>
+            </div>
+          </section>
+
+          <!-- Filter Bar + Add Habit -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              ${['all','islamic','academic','physical','discipline'].map(f => `
+                <button type="button" data-hfilter="${f}" class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap border transition ${habitCategoryFilter === f ? 'bg-blue-500/20 border-blue-400/40 text-blue-200 font-semibold' : 'bg-[#121B2E] border-[#1F2E49] text-slate-400 hover:text-slate-200'}">
+                  ${f === 'all' ? t('all') : t('cat_' + f)}
+                </button>`).join('')}
+            </div>
+            <button type="button" id="addHabitBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-sm font-semibold transition shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>${t('add_habit')}</span>
+            </button>
+          </div>
+
+          <!-- Habit Categories Grid -->
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            ${habitSectionsHtml}
+          </section>
+
+          <!-- Quick Routine + Unexpected Tasks Preview -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-100 flex items-center gap-2">
+                  <i data-lucide="sunrise" class="w-4 h-4 text-amber-300"></i>
+                  ${state.lang === 'ar' ? 'تقدم روتين الصباح' : 'Morning Routine Progress'}
+                </h3>
+                <button type="button" data-goto="routine" class="text-xs text-blue-300 hover:underline">${state.lang === 'ar' ? 'فتح الروتين' : 'Open Routine'}</button>
+              </div>
+              <div class="w-full h-2.5 bg-[#0F172A] rounded-full overflow-hidden mb-2">
+                <div class="h-full bg-emerald-400 rounded-full transition-all" style="width: ${morningTotal ? Math.round((morningDone / morningTotal) * 100) : 0}%"></div>
+              </div>
+              <p class="text-xs text-slate-400">${state.lang === 'ar' ? `أنجزت ${morningDone} من ${morningTotal} خطوات مرنة اليوم.` : `Completed ${morningDone} of ${morningTotal} flexible steps today.`}</p>
+            </div>
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-100 flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-blue-400"></i>
+                  ${state.lang === 'ar' ? 'مسؤوليات طارئة قادمة' : 'Upcoming Unexpected Tasks'}
+                </h3>
+                <button type="button" data-goto="tasks" class="text-xs text-blue-300 hover:underline">${state.lang === 'ar' ? 'إدارة المهام' : 'Manage Tasks'}</button>
+              </div>
+              <div class="space-y-2">
+                ${pendingTasks.length ? pendingTasks.map(tk => `
+                  <div class="flex items-center justify-between gap-2 text-sm bg-[#0F172A]/70 border border-[#1F2E49] rounded-xl px-3 py-2">
+                    <span class="truncate text-slate-200">${esc(tk.title)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full shrink-0 ${tk.priority === 'important' ? 'bg-amber-500/15 text-amber-300' : tk.priority === 'normal' ? 'bg-blue-500/15 text-blue-300' : 'bg-slate-700/60 text-slate-300'}">${t('priority_' + tk.priority)}</span>
+                  </div>`).join('') : `<p class="text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد مهام طارئة معلقة.' : 'No pending unexpected tasks.'}</p>`}
+              </div>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    function openHabitModal(habit = null) {
+      const isEdit = !!habit;
+      const h = habit || { title: '', titleEn: '', category: 'islamic', freq: 'daily', weekdays: [0,1,2,3,4,5,6], notes: '', active: true };
+      const html = `
+        <form id="habitForm" class="space-y-4">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'اسم العادة' : 'Habit Name'}</label>
+            <input name="title" required value="${esc(isEdit ? getHabitLabel(h) : '')}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100 focus:outline-none focus:border-blue-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'التصنيف' : 'Category'}</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                <option value="islamic" ${h.category === 'islamic' ? 'selected' : ''}>${t('cat_islamic')}</option>
+                <option value="academic" ${h.category === 'academic' ? 'selected' : ''}>${t('cat_academic')}</option>
+                <option value="physical" ${h.category === 'physical' ? 'selected' : ''}>${t('cat_physical')}</option>
+                <option value="discipline" ${h.category === 'discipline' ? 'selected' : ''}>${t('cat_discipline')}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'التكرار' : 'Frequency'}</label>
+              <select name="freq" id="habitFreqSelect" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                <option value="daily" ${h.freq === 'daily' ? 'selected' : ''}>${state.lang === 'ar' ? 'يومياً' : 'Daily'}</option>
+                <option value="weekdays" ${h.freq === 'weekdays' ? 'selected' : ''}>${state.lang === 'ar' ? 'أيام محددة' : 'Specific weekdays'}</option>
+              </select>
+            </div>
+          </div>
+          <div id="weekdaysBox" class="${h.freq === 'weekdays' ? '' : 'hidden'}">
+            <label class="block text-xs text-slate-300 mb-1.5">${state.lang === 'ar' ? 'اختر الأيام' : 'Select days'}</label>
+            <div class="flex flex-wrap gap-1.5">
+              ${[0,1,2,3,4,5,6].map(d => `
+                <label class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#2A3E5F] text-xs text-slate-200">
+                  <input type="checkbox" name="wd" value="${d}" ${h.weekdays.includes(d) ? 'checked' : ''} class="accent-emerald-400" />
+                  ${getWeekdayName(d)}
+                </label>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">${t('notes')}</label>
+            <textarea name="notes" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100 focus:outline-none focus:border-blue-400">${esc(h.notes || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+          </div>
+        </form>`;
+      openModal(isEdit ? (state.lang === 'ar' ? 'تعديل العادة' : 'Edit Habit') : t('add_habit'), html);
+      document.getElementById('habitFreqSelect').addEventListener('change', (e) => {
+        document.getElementById('weekdaysBox').classList.toggle('hidden', e.target.value !== 'weekdays');
+      });
+      document.getElementById('habitForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const title = fd.get('title').toString().trim();
+        if (!title) return;
+        const category = fd.get('category').toString();
+        const freq = fd.get('freq').toString();
+        const weekdays = fd.getAll('wd').map(Number);
+        const notes = fd.get('notes').toString().trim();
+        if (isEdit) {
+          const target = state.habits.find(x => x.id === habit.id);
+          if (target) {
+            if (state.lang === 'en') target.titleEn = title; else target.title = title;
+            target.category = category;
+            target.freq = freq;
+            target.weekdays = freq === 'daily' ? [0,1,2,3,4,5,6] : (weekdays.length ? weekdays : [0,1,2,3,4,5,6]);
+            target.notes = notes;
+          }
+          showToast(t('updated_toast'));
+        } else {
+          state.habits.push({
+            id: uid('h'),
+            title,
+            titleEn: title,
+            category,
+            freq,
+            weekdays: freq === 'daily' ? [0,1,2,3,4,5,6] : (weekdays.length ? weekdays : [0,1,2,3,4,5,6]),
+            notes,
+            active: true,
+            isPrayer: false
+          });
+          showToast(t('saved_toast'));
+        }
+        saveState();
+        closeModal();
+        renderView();
+      });
+    }
+
+    function openSleepModal() {
+      const tdy = todayISO();
+      const s = state.sleepLogs[tdy] || { hours: '', quality: 'good' };
+      openModal(state.lang === 'ar' ? 'تسجيل نوم اليوم' : "Log Today's Sleep", `
+        <form id="sleepForm" class="space-y-4">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'عدد الساعات' : 'Hours slept'}</label>
+            <input type="number" step="0.5" min="0" max="16" name="hours" value="${s.hours}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'جودة النوم' : 'Sleep quality'}</label>
+            <select name="quality" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+              <option value="excellent" ${s.quality === 'excellent' ? 'selected' : ''}>${t('quality_excellent')}</option>
+              <option value="good" ${s.quality === 'good' ? 'selected' : ''}>${t('quality_good')}</option>
+              <option value="fair" ${s.quality === 'fair' ? 'selected' : ''}>${state.lang === 'ar' ? 'متوسط' : 'Fair'}</option>
+              <option value="poor" ${s.quality === 'poor' ? 'selected' : ''}>${state.lang === 'ar' ? 'ضعيف' : 'Poor'}</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('sleepForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.sleepLogs[tdy] = { hours: Math.max(0, Number(fd.get('hours')) || 0), quality: fd.get('quality').toString() };
+        saveState();
+        closeModal();
+        showToast(t('saved_toast'));
+        renderView();
+      });
+    }
+
+    function bindDashboard() {
+      const tdy = todayISO();
+      document.querySelectorAll('[data-hfilter]').forEach(btn => {
+        btn.addEventListener('click', () => { habitCategoryFilter = btn.dataset.hfilter; renderView(); });
+      });
+      document.getElementById('addHabitBtn')?.addEventListener('click', () => openHabitModal());
+      document.getElementById('sleepQuickBtn')?.addEventListener('click', openSleepModal);
+      document.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.addEventListener('click', () => { currentView = btn.dataset.goto; renderNavs(); renderView(); });
+      });
+      document.querySelectorAll('[data-toggle-habit]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const id = cb.dataset.toggleHabit;
+          if (!state.completions[tdy]) state.completions[tdy] = {};
+          if (cb.checked) state.completions[tdy][id] = true; else delete state.completions[tdy][id];
+          saveState();
+          renderView();
+        });
+      });
+      document.querySelectorAll('[data-edit-habit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = state.habits.find(x => x.id === btn.dataset.editHabit);
+          if (h) openHabitModal(h);
+        });
+      });
+      document.querySelectorAll('[data-pause-habit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = state.habits.find(x => x.id === btn.dataset.pauseHabit);
+          if (h) { h.active = !h.active; saveState(); renderView(); }
+        });
+      });
+      document.querySelectorAll('[data-del-habit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delHabit;
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.habits = state.habits.filter(x => x.id !== id);
+            saveState();
+            showToast(t('deleted_toast'));
+            renderView();
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 2. FLEXIBLE DAILY ROUTINE VIEW
+    // =========================================================================
+    function renderRoutine() {
+      const tdy = todayISO();
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_routine')}</h1>
+              <p class="text-sm text-slate-400 mt-1">${state.lang === 'ar' ? 'تسلسل أنشطة مرن بدون ساعات صارمة — لا بأس إن أنجزت نشاطاً لاحقاً.' : 'Flexible activity sequences with no rigid clock times — complete them at your pace.'}</p>
+            </div>
+            <button type="button" id="resetRoutineTodayBtn" class="px-3.5 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-xs text-slate-200 self-start">
+              ${state.lang === 'ar' ? 'إعادة ضبط علامات اليوم' : 'Reset Today Checks'}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${state.routines.map(r => {
+              const doneCount = r.items.filter(i => i.doneDate === tdy).length;
+              return `
+                <div class="card p-5 flex flex-col">
+                  <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                      <h2 class="font-bold text-base text-slate-100">${esc(state.lang === 'en' ? r.titleEn : r.titleAr)}</h2>
+                      <p class="text-xs text-slate-400 mt-0.5">${esc(state.lang === 'en' ? r.hintEn : r.hintAr)}</p>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${doneCount}/${r.items.length}</span>
+                  </div>
+                  <div class="space-y-2 flex-1">
+                    ${r.items.map((it, idx) => {
+                      const isDone = it.doneDate === tdy;
+                      return `
+                        <div class="flex items-center gap-2.5 p-2.5 rounded-xl border ${isDone ? 'bg-emerald-500/8 border-emerald-500/25' : 'bg-[#0F172A]/70 border-[#1F2E49]'}">
+                          <input type="checkbox" class="habit-check" data-rtoggle="${r.id}:${it.id}" ${isDone ? 'checked' : ''} />
+                          <span class="text-[11px] text-slate-500 w-5 text-center">${idx + 1}.</span>
+                          <span class="flex-1 text-sm ${isDone ? 'line-through text-emerald-200/80' : 'text-slate-100'}">${esc(state.lang === 'en' && it.titleEn ? it.titleEn : it.title)}</span>
+                          <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" data-rmove="${r.id}:${idx}:up" class="p-1 rounded hover:bg-[#1E2D47] text-slate-400" ${idx === 0 ? 'disabled' : ''}>
+                              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-rmove="${r.id}:${idx}:down" class="p-1 rounded hover:bg-[#1E2D47] text-slate-400" ${idx === r.items.length - 1 ? 'disabled' : ''}>
+                              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-redit="${r.id}:${it.id}" class="p-1 rounded hover:bg-[#1E2D47] text-slate-400 hover:text-blue-300">
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-rdel="${r.id}:${it.id}" class="p-1 rounded hover:bg-[#1E2D47] text-slate-400 hover:text-rose-300">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>`;
+                    }).join('')}
+                  </div>
+                  <button type="button" data-radd="${r.id}" class="mt-3 w-full py-2 rounded-xl border border-dashed border-[#2A3E5F] hover:border-blue-400/50 text-xs text-blue-300 flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    ${state.lang === 'ar' ? 'إضافة نشاط' : 'Add Activity'}
+                  </button>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function bindRoutine() {
+      const tdy = todayISO();
+      document.getElementById('resetRoutineTodayBtn')?.addEventListener('click', () => {
+        state.routines.forEach(r => r.items.forEach(i => { if (i.doneDate === tdy) i.doneDate = ''; }));
+        saveState(); renderView(); showToast(t('updated_toast'));
+      });
+      document.querySelectorAll('[data-rtoggle]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const [rid, iid] = cb.dataset.rtoggle.split(':');
+          const r = state.routines.find(x => x.id === rid);
+          const it = r?.items.find(x => x.id === iid);
+          if (it) { it.doneDate = cb.checked ? tdy : ''; saveState(); renderView(); }
+        });
+      });
+      document.querySelectorAll('[data-rmove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [rid, idxStr, dir] = btn.dataset.rmove.split(':');
+          const idx = Number(idxStr);
+          const r = state.routines.find(x => x.id === rid);
+          if (!r) return;
+          const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+          if (targetIdx < 0 || targetIdx >= r.items.length) return;
+          [r.items[idx], r.items[targetIdx]] = [r.items[targetIdx], r.items[idx]];
+          saveState(); renderView();
+        });
+      });
+      document.querySelectorAll('[data-radd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rid = btn.dataset.radd;
+          openModal(state.lang === 'ar' ? 'إضافة نشاط للروتين' : 'Add Routine Activity', `
+            <form id="rItemForm" class="space-y-4">
+              <input name="title" required placeholder="${state.lang === 'ar' ? 'اسم النشاط...' : 'Activity name...'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+              </div>
+            </form>`);
+          document.getElementById('rItemForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = new FormData(e.target).get('title').toString().trim();
+            const r = state.routines.find(x => x.id === rid);
+            if (r && title) { r.items.push({ id: uid('ri'), title, titleEn: title, doneDate: '' }); saveState(); closeModal(); renderView(); showToast(t('saved_toast')); }
+          });
+        });
+      });
+      document.querySelectorAll('[data-redit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [rid, iid] = btn.dataset.redit.split(':');
+          const r = state.routines.find(x => x.id === rid);
+          const it = r?.items.find(x => x.id === iid);
+          if (!it) return;
+          openModal(state.lang === 'ar' ? 'تعديل النشاط' : 'Edit Activity', `
+            <form id="rEditForm" class="space-y-4">
+              <input name="title" required value="${esc(state.lang === 'en' && it.titleEn ? it.titleEn : it.title)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+              </div>
+            </form>`);
+          document.getElementById('rEditForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = new FormData(e.target).get('title').toString().trim();
+            if (title) { if (state.lang === 'en') it.titleEn = title; else it.title = title; saveState(); closeModal(); renderView(); showToast(t('updated_toast')); }
+          });
+        });
+      });
+      document.querySelectorAll('[data-rdel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [rid, iid] = btn.dataset.rdel.split(':');
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            const r = state.routines.find(x => x.id === rid);
+            if (r) r.items = r.items.filter(x => x.id !== iid);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. ACADEMIC TRACKER VIEW
+    // =========================================================================
+    function renderAcademic() {
+      const totalMins = state.studySessions.reduce((a, s) => a + Number(s.duration || 0), 0);
+      const weekAgo = offsetISO(-7);
+      const weekMins = state.studySessions.filter(s => s.date >= weekAgo).reduce((a, s) => a + Number(s.duration || 0), 0);
+      const monthAgo = offsetISO(-30);
+      const monthMins = state.studySessions.filter(s => s.date >= monthAgo).reduce((a, s) => a + Number(s.duration || 0), 0);
+
+      // Attention subjects: low avg grade (<14/20) OR 0 mins in last 7 days
+      const attentionIds = new Set();
+      state.subjects.forEach(sub => {
+        const sGrades = state.exams.filter(e => e.subjectId === sub.id && e.grade !== null && e.grade !== '');
+        const avg = sGrades.length ? sGrades.reduce((a, e) => a + (Number(e.grade) / (Number(e.maxGrade) || 20)) * 20, 0) / sGrades.length : null;
+        const mins7 = state.studySessions.filter(s => s.subjectId === sub.id && s.date >= weekAgo).reduce((a, s) => a + Number(s.duration || 0), 0);
+        if ((avg !== null && avg < 14) || mins7 === 0) attentionIds.add(sub.id);
+      });
+
+      const upcomingExams = state.exams.filter(e => e.grade === null || e.grade === '').sort((a, b) => a.date.localeCompare(b.date));
+      const gradedExams = state.exams.filter(e => e.grade !== null && e.grade !== '').sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_academic')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'تتبّع جلسات المذاكرة، الامتحانات، والنقط في 11 مادة دراسية.' : 'Track study sessions, exams, and grades across all 11 subjects.'}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="addStudyBtn" class="px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-sm font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>${state.lang === 'ar' ? 'إضافة جلسة مذاكرة' : 'Add Study Session'}
+              </button>
+              <button type="button" id="addExamBtn" class="px-3.5 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-slate-200 text-sm inline-flex items-center gap-1.5">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>${state.lang === 'ar' ? 'إضافة امتحان / نقطة' : 'Add Exam / Grade'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'هذا الأسبوع' : 'This Week'}</div>
+              <div class="text-xl font-bold text-blue-300">${(weekMins / 60).toFixed(1)} ${state.lang === 'ar' ? 'س' : 'h'}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'هذا الشهر' : 'This Month'}</div>
+              <div class="text-xl font-bold text-emerald-300">${(monthMins / 60).toFixed(1)} ${state.lang === 'ar' ? 'س' : 'h'}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'إجمالي الجلسات' : 'Total Sessions'}</div>
+              <div class="text-xl font-bold text-slate-100">${state.studySessions.length}</div>
+            </div>
+          </div>
+
+          <!-- Chart + Subjects needing attention -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="card p-5 lg:col-span-2">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'توزيع ساعات المذاكرة حسب المادة' : 'Study Minutes by Subject'}</h3>
+              <div class="relative h-64"><canvas id="academicChart"></canvas></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3 flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-300"></i>
+                ${state.lang === 'ar' ? 'مواد تحتاج عناية إضافية' : 'Subjects Needing Attention'}
+              </h3>
+              <div class="space-y-2 max-h-60 overflow-y-auto">
+                ${state.subjects.filter(s => attentionIds.has(s.id)).slice(0, 6).map(s => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/8 border border-amber-500/20 text-xs">
+                    <span class="text-slate-200 font-medium">${esc(state.lang === 'en' ? s.nameEn : s.nameAr)}</span>
+                    <span class="text-amber-300">${state.lang === 'ar' ? 'مراجعة' : 'Review'}</span>
+                  </div>`).join('') || `<p class="text-xs text-emerald-300">${state.lang === 'ar' ? 'توزيعك ممتاز حالياً!' : 'Well balanced!'}</p>`}
+              </div>
+            </div>
+          </div>
+
+          <!-- Exams & Grades -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'الامتحانات القادمة' : 'Upcoming Exams'}</h3>
+              <div class="space-y-2">
+                ${upcomingExams.map(e => `
+                  <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49]">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-slate-100 truncate">${esc(getSubjectLabel(e.subjectId))} — ${esc(e.title)}</div>
+                      <div class="text-xs text-slate-400">${esc(e.date)} ${e.notes ? '• ' + esc(e.notes) : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-grade-exam="${e.id}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs">${state.lang === 'ar' ? 'إدخال نقطة' : 'Grade'}</button>
+                      <button type="button" data-del-exam="${e.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+              </div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'سجل النقط' : 'Grade History'}</h3>
+              <div class="space-y-2">
+                ${gradedExams.map(e => `
+                  <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49]">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-slate-100 truncate">${esc(getSubjectLabel(e.subjectId))} — ${esc(e.title)}</div>
+                      <div class="text-xs text-slate-400">${esc(e.date)}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="px-2.5 py-1 rounded-lg font-bold text-xs ${Number(e.grade) >= 14 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${esc(e.grade)}/${esc(e.maxGrade || 20)}</span>
+                      <button type="button" data-del-exam="${e.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+              </div>
+            </div>
+          </div>
+
+          <!-- Study History -->
+          <div class="card p-5">
+            <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'سجل جلسات المذاكرة' : 'Study Session History'}</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-start">
+                <thead>
+                  <tr class="text-xs text-slate-400 border-b border-[#1F2E49]">
+                    <th class="py-2 text-start">${state.lang === 'ar' ? 'التاريخ' : 'Date'}</th>
+                    <th class="py-2 text-start">${state.lang === 'ar' ? 'المادة' : 'Subject'}</th>
+                    <th class="py-2 text-start">${state.lang === 'ar' ? 'المدة' : 'Duration'}</th>
+                    <th class="py-2 text-start">${state.lang === 'ar' ? 'الموضوع' : 'Topic'}</th>
+                    <th class="py-2 text-end"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#1F2E49]">
+                  ${[...state.studySessions].sort((a,b) => b.date.localeCompare(a.date)).map(s => `
+                    <tr>
+                      <td class="py-2.5 text-xs text-slate-400 whitespace-nowrap">${esc(s.date)}</td>
+                      <td class="py-2.5 font-medium text-slate-100 whitespace-nowrap">${esc(getSubjectLabel(s.subjectId))}</td>
+                      <td class="py-2.5 text-xs text-blue-300 whitespace-nowrap">${esc(s.duration)} ${state.lang === 'ar' ? 'د' : 'm'}</td>
+                      <td class="py-2.5 text-xs text-slate-300">${esc(s.topic)} ${s.notes ? `<span class="text-slate-500">— ${esc(s.notes)}</span>` : ''}</td>
+                      <td class="py-2.5 text-end">
+                        <button type="button" data-del-study="${s.id}" class="p-1 text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindAcademic() {
+      const ctx = document.getElementById('academicChart');
+      if (ctx) {
+        const labels = state.subjects.map(s => state.lang === 'en' ? s.nameEn : s.nameAr);
+        const data = state.subjects.map(s => state.studySessions.filter(st => st.subjectId === s.id).reduce((a, b) => a + Number(b.duration || 0), 0));
+        chartInstances.academic = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ label: state.lang === 'ar' ? 'دقائق' : 'Minutes', data, backgroundColor: 'rgba(96,165,250,0.65)', borderRadius: 6 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' }, beginAtZero: true }
+            }
+          }
+        });
+      }
+
+      document.getElementById('addStudyBtn')?.addEventListener('click', () => {
+        openModal(state.lang === 'ar' ? 'إضافة جلسة مذاكرة' : 'Add Study Session', `
+          <form id="studyForm" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'المادة' : 'Subject'}</label>
+                <select name="subjectId" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                  ${state.subjects.map(s => `<option value="${s.id}">${esc(state.lang === 'en' ? s.nameEn : s.nameAr)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'المدة (دقيقة)' : 'Duration (min)'}</label>
+                <input type="number" name="duration" min="5" value="45" required class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'ماذا درست؟' : 'What did you study?'}</label>
+              <input name="topic" required class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'التاريخ' : 'Date'}</label>
+                <input type="date" name="date" value="${todayISO()}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${t('notes')}</label>
+                <input name="notes" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+            </div>
+          </form>`);
+        document.getElementById('studyForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.studySessions.push({
+            id: uid('st'),
+            subjectId: fd.get('subjectId').toString(),
+            duration: Number(fd.get('duration')) || 30,
+            topic: fd.get('topic').toString().trim(),
+            date: fd.get('date').toString() || todayISO(),
+            notes: fd.get('notes').toString().trim()
+          });
+          saveState(); closeModal(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+
+      document.getElementById('addExamBtn')?.addEventListener('click', () => {
+        openModal(state.lang === 'ar' ? 'إضافة امتحان أو نقطة' : 'Add Exam or Grade', `
+          <form id="examForm" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'المادة' : 'Subject'}</label>
+                <select name="subjectId" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                  ${state.subjects.map(s => `<option value="${s.id}">${esc(state.lang === 'en' ? s.nameEn : s.nameAr)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'التاريخ' : 'Date'}</label>
+                <input type="date" name="date" value="${offsetISO(7)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'عنوان الامتحان' : 'Exam Title'}</label>
+              <input name="title" required placeholder="${state.lang === 'ar' ? 'فرض محروس 2' : 'Exam 2'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'النقطة (اختياري)' : 'Grade (optional)'}</label>
+                <input type="number" step="0.25" min="0" max="20" name="grade" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'من' : 'Out of'}</label>
+                <input type="number" name="maxGrade" value="20" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${t('notes')}</label>
+              <input name="notes" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+            </div>
+          </form>`);
+        document.getElementById('examForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const gVal = fd.get('grade').toString().trim();
+          state.exams.push({
+            id: uid('ex'),
+            subjectId: fd.get('subjectId').toString(),
+            title: fd.get('title').toString().trim(),
+            date: fd.get('date').toString() || todayISO(),
+            grade: gVal === '' ? null : Number(gVal),
+            maxGrade: Number(fd.get('maxGrade')) || 20,
+            notes: fd.get('notes').toString().trim()
+          });
+          saveState(); closeModal(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+
+      document.querySelectorAll('[data-grade-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = state.exams.find(x => x.id === btn.dataset.gradeExam);
+          if (!ex) return;
+          openModal(state.lang === 'ar' ? 'إدخال نقطة الامتحان' : 'Record Exam Grade', `
+            <form id="gradeForm" class="space-y-4">
+              <div class="text-sm text-slate-300">${esc(getSubjectLabel(ex.subjectId))} — ${esc(ex.title)}</div>
+              <input type="number" step="0.25" min="0" max="${ex.maxGrade || 20}" name="grade" required placeholder="/ ${ex.maxGrade || 20}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+              </div>
+            </form>`);
+          document.getElementById('gradeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            ex.grade = Number(new FormData(e.target).get('grade'));
+            saveState(); closeModal(); renderView(); showToast(t('updated_toast'));
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-del-study]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.studySessions = state.studySessions.filter(x => x.id !== btn.dataset.delStudy);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+      document.querySelectorAll('[data-del-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.exams = state.exams.filter(x => x.id !== btn.dataset.delExam);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. QURAN TRACKER VIEW
+    // =========================================================================
+    function renderQuran() {
+      const q = getQuranTotalHizb();
+      const needsRev = state.quranEntries.filter(e => e.quality === 'needs_revision');
+      const revNeeds = state.quranRevisions.filter(r => r.quality === 'needs_revision');
+
+      const badge = (qual) => {
+        if (qual === 'excellent') return `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">${t('quality_excellent')}</span>`;
+        if (qual === 'good') return `<span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">${t('quality_good')}</span>`;
+        return `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${t('quality_needs_revision')}</span>`;
+      };
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_quran')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'الهدف اليومي: حفظ ثمن جديد مع مراجعة ما يحتاج تثبيتاً.' : 'Daily goal: memorize one new eighth (Thumn) with mindful revision.'}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="addQuranBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-sm font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>${state.lang === 'ar' ? 'تسجيل حفظ جديد' : 'Log Memorization'}
+              </button>
+              <button type="button" id="addRevBtn" class="px-3.5 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-slate-200 text-sm inline-flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>${state.lang === 'ar' ? 'تسجيل مراجعة' : 'Log Revision'}
+              </button>
+              <button type="button" id="adjustQuranBtn" class="px-3 py-2 rounded-xl bg-[#18243B] border border-[#2A3E5F] text-slate-300 text-xs">
+                ${state.lang === 'ar' ? 'تصحيح يدوي' : 'Adjust Progress'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Banner -->
+          <div class="card p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-3">
+              <div>
+                <div class="text-xs text-emerald-300 mb-1">${state.lang === 'ar' ? 'إجمالي التقدم في القرآن الكريم' : 'Overall Quran Progress'}</div>
+                <div class="text-3xl font-bold text-slate-100">${q.hizb} <span class="text-base font-normal text-slate-300">${state.lang === 'ar' ? 'حزب' : 'Hizb'}</span> ${q.remThumn ? `<span class="text-lg text-emerald-300">+ ${q.remThumn} ${state.lang === 'ar' ? 'ثمن' : 'thumn'}</span>` : ''}</div>
+              </div>
+              <div class="text-sm font-semibold text-emerald-300">${q.pct}% ${state.lang === 'ar' ? 'من 60 حزباً' : 'of 60 Hizb'}</div>
+            </div>
+            <div class="w-full h-3 bg-[#0F172A] rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all" style="width: ${q.pct}%"></div>
+            </div>
+            <p class="text-xs text-slate-400 mt-2.5">${state.lang === 'ar' ? 'ملاحظة: وضع علامة الإنجاز لا يعني الحفظ المتقن تلقائياً — قيّم جودة الحفظ بصدق.' : 'Note: checking off an entry does not assume perfection — rate quality honestly.'}</p>
+          </div>
+
+          ${!state.quranBaselineConfirmed ? `
+            <div class="card p-5 border-blue-400/35 bg-blue-500/8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-sm text-blue-200">${state.lang === 'ar' ? 'تأكيد رصيد الحفظ السابق (يدوي)' : 'Confirm Self-Reported Baseline'}</h3>
+                <p class="text-xs text-slate-300 mt-1">${state.lang === 'ar' ? 'لم نسجّل أي حفظ تلقائياً. يمكنك تأكيد حفظك السابق (مثلاً 14 حزباً) كنقطة بداية دون اختراع أسماء سور أو صفحات:' : 'No memorization was pre-filled automatically. Confirm your previous baseline (e.g., 14 Hizb) without inventing Surahs or pages:'}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="confirm14HizbBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">${state.lang === 'ar' ? 'تأكيد 14 حزباً' : 'Confirm 14 Hizb'}</button>
+                <button type="button" id="confirmCustomHizbBtn" class="px-3.5 py-2 rounded-xl bg-[#18243B] border border-[#2A3E5F] text-slate-200 text-xs">${state.lang === 'ar' ? 'قيمة أخرى' : 'Custom'}</button>
+              </div>
+            </div>` : ''}
+          <!-- Needs Revision Alert -->
+          ${(needsRev.length || revNeeds.length) ? `
+            <div class="card p-5 border-amber-500/30 bg-amber-500/5">
+              <h3 class="font-bold text-sm text-amber-300 mb-3 flex items-center gap-2">
+                <i data-lucide="repeat" class="w-4 h-4"></i>
+                ${state.lang === 'ar' ? 'أجزاء تحتاج مراجعة وتثبيت' : 'Portions Needing Revision'}
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${needsRev.map(e => `
+                  <div class="flex items-center justify-between bg-[#0F172A]/80 border border-amber-500/20 rounded-xl px-3 py-2.5 text-sm">
+                    <span class="text-slate-100">${state.lang === 'ar' ? 'سورة' : 'Surah'} ${esc(e.surah)} — ${state.lang === 'ar' ? 'حزب' : 'Hizb'} ${e.hizb} (${state.lang === 'ar' ? 'ثمن' : 'Thumn'} ${e.thumn})</span>
+                    <button type="button" data-qgood="${e.id}" class="text-xs text-emerald-300 hover:underline">${state.lang === 'ar' ? 'تم التثبيت' : 'Mark Good'}</button>
+                  </div>`).join('')}
+                ${revNeeds.map(r => `
+                  <div class="flex items-center justify-between bg-[#0F172A]/80 border border-amber-500/20 rounded-xl px-3 py-2.5 text-sm">
+                    <span class="text-slate-100">${state.lang === 'ar' ? 'مراجعة' : 'Rev'}: ${esc(r.surah)} — ${state.lang === 'ar' ? 'حزب' : 'Hizb'} ${r.hizb}</span>
+                    <button type="button" data-qrgood="${r.id}" class="text-xs text-emerald-300 hover:underline">${state.lang === 'ar' ? 'تم التثبيت' : 'Mark Good'}</button>
+                  </div>`).join('')}
+              </div>
+            </div>` : ''}
+
+          <!-- History Split -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'سجل الحفظ الجديد' : 'Memorization History'}</h3>
+              <div class="space-y-2">
+                ${[...state.quranEntries].sort((a,b) => b.date.localeCompare(a.date)).map(e => `
+                  <div class="p-3 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49] flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-semibold text-slate-100">${esc(e.surah)} — ${state.lang === 'ar' ? `حزب ${e.hizb}، ثمن ${e.thumn}` : `Hizb ${e.hizb}, Thumn ${e.thumn}`}</div>
+                      <div class="text-xs text-slate-400 mt-0.5">${esc(e.date)} ${e.notes ? '• ' + esc(e.notes) : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${badge(e.quality)}
+                      <button type="button" data-del-q="${e.id}" class="p-1 text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+              </div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'سجل جلسات المراجعة' : 'Revision History'}</h3>
+              <div class="space-y-2">
+                ${[...state.quranRevisions].sort((a,b) => b.date.localeCompare(a.date)).map(r => `
+                  <div class="p-3 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49] flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-semibold text-slate-100">${esc(r.surah)} — ${state.lang === 'ar' ? `حزب ${r.hizb}` : `Hizb ${r.hizb}`}</div>
+                      <div class="text-xs text-slate-400 mt-0.5">${esc(r.date)} ${r.notes ? '• ' + esc(r.notes) : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${badge(r.quality)}
+                      <button type="button" data-del-qr="${r.id}" class="p-1 text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindQuran() {
+      document.getElementById('addQuranBtn')?.addEventListener('click', () => {
+        openModal(state.lang === 'ar' ? 'تسجيل حفظ جديد' : 'Log New Memorization', `
+          <form id="qForm" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'اسم السورة' : 'Surah Name'}</label>
+              <input name="surah" required placeholder="${state.lang === 'ar' ? 'مثال: الكهف' : 'e.g. Al-Kahf'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'الحزب' : 'Hizb'}</label>
+                <input type="number" name="hizb" min="1" max="60" value="15" required class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'الثمن' : 'Thumn'}</label>
+                <input type="number" name="thumn" min="1" max="8" value="1" required class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'الجودة' : 'Quality'}</label>
+                <select name="quality" class="w-full px-2 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                  <option value="excellent">${t('quality_excellent')}</option>
+                  <option value="good" selected>${t('quality_good')}</option>
+                  <option value="needs_revision">${t('quality_needs_revision')}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${t('notes')}</label>
+              <input name="notes" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+            </div>
+          </form>`);
+        document.getElementById('qForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.quranEntries.push({
+            id: uid('q'),
+            surah: fd.get('surah').toString().trim(),
+            hizb: Number(fd.get('hizb')) || 1,
+            thumn: Number(fd.get('thumn')) || 1,
+            quality: fd.get('quality').toString(),
+            date: todayISO(),
+            notes: fd.get('notes').toString().trim()
+          });
+          saveState(); closeModal(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+
+      document.getElementById('addRevBtn')?.addEventListener('click', () => {
+        openModal(state.lang === 'ar' ? 'تسجيل جلسة مراجعة' : 'Log Revision Session', `
+          <form id="qrForm" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'السورة / الجزء' : 'Surah'}</label>
+                <input name="surah" required class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'الحزب' : 'Hizb'}</label>
+                <input type="number" name="hizb" min="1" max="60" value="14" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'جودة المراجعة' : 'Revision Quality'}</label>
+              <select name="quality" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+                <option value="excellent">${t('quality_excellent')}</option>
+                <option value="good" selected>${t('quality_good')}</option>
+                <option value="needs_revision">${t('quality_needs_revision')}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">${t('notes')}</label>
+              <input name="notes" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+            </div>
+          </form>`);
+        document.getElementById('qrForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.quranRevisions.push({
+            id: uid('qr'),
+            surah: fd.get('surah').toString().trim(),
+            hizb: Number(fd.get('hizb')) || 1,
+            quality: fd.get('quality').toString(),
+            date: todayISO(),
+            notes: fd.get('notes').toString().trim()
+          });
+          saveState(); closeModal(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+
+      document.getElementById('confirm14HizbBtn')?.addEventListener('click', () => {
+        state.quranBaselineHizb = 14;
+        state.quranBaselineThumn = 0;
+        state.quranBaselineConfirmed = true;
+        saveState(); renderView(); showToast(t('saved_toast'));
+      });
+      document.getElementById('confirmCustomHizbBtn')?.addEventListener('click', () => {
+        document.getElementById('adjustQuranBtn')?.click();
+      });
+      document.getElementById('adjustQuranBtn')?.addEventListener('click', () => {
+        openModal(state.lang === 'ar' ? 'تصحيح الرصيد الأساسي للحفظ' : 'Manual Progress Correction', `
+          <form id="adjForm" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'عدد الأحزاب الأساسية' : 'Baseline Hizb'}</label>
+                <input type="number" name="hizb" min="0" max="60" value="${state.quranBaselineHizb}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">${state.lang === 'ar' ? 'أثمان إضافية (0-7)' : 'Extra Thumn (0-7)'}</label>
+                <input type="number" name="thumn" min="0" max="7" value="${state.quranBaselineThumn}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+            </div>
+          </form>`);
+        document.getElementById('adjForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.quranBaselineHizb = Math.min(60, Math.max(0, Number(fd.get('hizb')) || 0));
+          state.quranBaselineThumn = Math.min(7, Math.max(0, Number(fd.get('thumn')) || 0));
+          state.quranBaselineConfirmed = true;
+          saveState(); closeModal(); renderView(); showToast(t('updated_toast'));
+        });
+      });
+
+      document.querySelectorAll('[data-qgood]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = state.quranEntries.find(x => x.id === btn.dataset.qgood);
+          if (e) { e.quality = 'good'; saveState(); renderView(); showToast(t('updated_toast')); }
+        });
+      });
+      document.querySelectorAll('[data-qrgood]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = state.quranRevisions.find(x => x.id === btn.dataset.qrgood);
+          if (r) { r.quality = 'good'; saveState(); renderView(); showToast(t('updated_toast')); }
+        });
+      });
+      document.querySelectorAll('[data-del-q]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.quranEntries = state.quranEntries.filter(x => x.id !== btn.dataset.delQ);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+      document.querySelectorAll('[data-del-qr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.quranRevisions = state.quranRevisions.filter(x => x.id !== btn.dataset.delQr);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. FITNESS TRACKER VIEW
+    // =========================================================================
+    function renderFitness() {
+      const restDays = state.lang === 'ar'
+        ? 'الثلاثاء • الخميس • الجمعة • الأحد'
+        : 'Tuesday • Thursday • Friday • Sunday';
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-100">${t('nav_fitness')}</h1>
+            <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'برنامج تدريب منزلي مرن — يمكنك تأجيل أو تخطي أي حصة دون كسر الخطة الأسبوعية.' : 'Flexible home workout plan — skip or reschedule any session without breaking your week.'}</p>
+          </div>
+          <div class="card-soft p-3.5 flex items-center gap-3 text-xs text-slate-300">
+            <i data-lucide="heart" class="w-4 h-4 text-teal-400 shrink-0"></i>
+            <span>${state.lang === 'ar' ? `أيام الراحة والاستشفاء: ${restDays}` : `Recovery & Rest Days: ${restDays}`}</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            ${state.workouts.map(w => {
+              const statusBadge = w.status === 'completed'
+                ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">${t('done')}</span>`
+                : w.status === 'skipped'
+                  ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">${state.lang === 'ar' ? 'تم التخطي' : 'Skipped'}</span>`
+                  : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">${getWeekdayName(w.plannedWeekday)}</span>`;
+              return `
+                <div class="card p-5 flex flex-col">
+                  <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                      <h2 class="font-bold text-base text-slate-100">${esc(state.lang === 'en' ? w.titleEn : w.titleAr)}</h2>
+                      ${w.scheduledDate ? `<p class="text-[11px] text-amber-300 mt-0.5">${state.lang === 'ar' ? 'مؤجل إلى:' : 'Rescheduled:'} ${esc(w.scheduledDate)}</p>` : ''}
+                    </div>
+                    ${statusBadge}
+                  </div>
+                  <div class="space-y-2 flex-1">
+                    ${w.exercises.map(ex => `
+                      <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49]">
+                        <input type="checkbox" class="habit-check mt-0.5" data-wtoggle="${w.id}:${ex.id}" ${ex.done ? 'checked' : ''} />
+                        <div class="flex-1 min-w-0">
+                          <div class="text-sm ${ex.done ? 'line-through text-emerald-200/80' : 'text-slate-100'}">${esc(ex.name)}</div>
+                          <div class="text-[11px] text-slate-400">${ex.sets} × ${esc(ex.reps)} ${ex.note ? '• ' + esc(ex.note) : ''}</div>
+                        </div>
+                        <button type="button" data-wexdel="${w.id}:${ex.id}" class="p-1 text-slate-500 hover:text-rose-300"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                      </div>`).join('')}
+                  </div>
+                  <button type="button" data-waddex="${w.id}" class="mt-3 w-full py-1.5 rounded-xl border border-dashed border-[#2A3E5F] text-xs text-blue-300 hover:border-blue-400/50">
+                    + ${state.lang === 'ar' ? 'إضافة تمرين' : 'Add Exercise'}
+                  </button>
+                  <div class="grid grid-cols-3 gap-1.5 mt-3 pt-3 border-t border-[#1F2E49]">
+                    <button type="button" data-wcomplete="${w.id}" class="py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold">${state.lang === 'ar' ? 'إتمام' : 'Complete'}</button>
+                    <button type="button" data-wresched="${w.id}" class="py-1.5 rounded-lg bg-[#18243B] hover:bg-[#223352] text-slate-200 text-xs">${state.lang === 'ar' ? 'تأجيل' : 'Move'}</button>
+                    <button type="button" data-wskip="${w.id}" class="py-1.5 rounded-lg bg-[#18243B] hover:bg-[#223352] text-slate-400 text-xs">${state.lang === 'ar' ? 'تخطي' : 'Skip'}</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <div class="card p-5">
+            <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'سجل الحصص التدريبية' : 'Workout History'}</h3>
+            <div class="space-y-2">
+              ${[...state.workoutHistory].sort((a,b) => b.date.localeCompare(a.date)).map(wh => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-[#0F172A]/70 border border-[#1F2E49] text-sm">
+                  <div>
+                    <span class="font-semibold text-slate-100">${esc(wh.workoutTitle)}</span>
+                    <span class="text-xs text-slate-400 ms-2">${esc(wh.date)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs px-2 py-0.5 rounded-full ${wh.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-300'}">${wh.status === 'completed' ? t('done') : (state.lang === 'ar' ? 'تم التخطي' : 'Skipped')}</span>
+                    <button type="button" data-whdel="${wh.id}" class="p-1 text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindFitness() {
+      document.querySelectorAll('[data-wtoggle]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const [wid, eid] = cb.dataset.wtoggle.split(':');
+          const ex = state.workouts.find(x => x.id === wid)?.exercises.find(x => x.id === eid);
+          if (ex) { ex.done = cb.checked; saveState(); renderView(); }
+        });
+      });
+      document.querySelectorAll('[data-wexdel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [wid, eid] = btn.dataset.wexdel.split(':');
+          const w = state.workouts.find(x => x.id === wid);
+          if (w) { w.exercises = w.exercises.filter(x => x.id !== eid); saveState(); renderView(); }
+        });
+      });
+      document.querySelectorAll('[data-waddex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wid = btn.dataset.waddex;
+          openModal(state.lang === 'ar' ? 'إضافة تمرين' : 'Add Exercise', `
+            <form id="exForm" class="space-y-4">
+              <input name="name" required placeholder="${state.lang === 'ar' ? 'اسم التمرين' : 'Exercise name'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <div class="grid grid-cols-2 gap-3">
+                <input type="number" name="sets" min="1" value="3" placeholder="Sets" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+                <input name="reps" value="10-12" placeholder="Reps" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+              </div>
+            </form>`);
+          document.getElementById('exForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const w = state.workouts.find(x => x.id === wid);
+            if (w) {
+              w.exercises.push({ id: uid('e'), name: fd.get('name').toString().trim(), sets: Number(fd.get('sets')) || 3, reps: fd.get('reps').toString().trim(), done: false, note: '' });
+              saveState(); closeModal(); renderView(); showToast(t('saved_toast'));
+            }
+          });
+        });
+      });
+      document.querySelectorAll('[data-wcomplete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const w = state.workouts.find(x => x.id === btn.dataset.wcomplete);
+          if (!w) return;
+          w.status = 'completed';
+          w.exercises.forEach(ex => ex.done = true);
+          state.workoutHistory.push({ id: uid('wh'), workoutTitle: state.lang === 'en' ? w.titleEn : w.titleAr, date: todayISO(), status: 'completed', notes: '' });
+          saveState(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+      document.querySelectorAll('[data-wskip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const w = state.workouts.find(x => x.id === btn.dataset.wskip);
+          if (!w) return;
+          w.status = 'skipped';
+          state.workoutHistory.push({ id: uid('wh'), workoutTitle: state.lang === 'en' ? w.titleEn : w.titleAr, date: todayISO(), status: 'skipped', notes: '' });
+          saveState(); renderView(); showToast(t('updated_toast'));
+        });
+      });
+      document.querySelectorAll('[data-wresched]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const w = state.workouts.find(x => x.id === btn.dataset.wresched);
+          if (!w) return;
+          openModal(state.lang === 'ar' ? 'تأجيل الحصة ليوم آخر' : 'Reschedule Workout', `
+            <form id="wResForm" class="space-y-4">
+              <input type="date" name="date" required value="${offsetISO(1)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-blue-500/20 border border-blue-400/40 text-blue-200 font-semibold">${t('save')}</button>
+              </div>
+            </form>`);
+          document.getElementById('wResForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            w.scheduledDate = new FormData(e.target).get('date').toString();
+            w.status = 'planned';
+            saveState(); closeModal(); renderView(); showToast(t('updated_toast'));
+          });
+        });
+      });
+      document.querySelectorAll('[data-whdel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.workoutHistory = state.workoutHistory.filter(x => x.id !== btn.dataset.whdel);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. UNEXPECTED TASKS VIEW
+    // =========================================================================
+    function renderTasks() {
+      const items = state.unexpectedTasks.filter(tk => {
+        if (taskFilter === 'pending') return !tk.done;
+        if (taskFilter === 'done') return tk.done;
+        if (['important','normal','optional'].includes(taskFilter)) return tk.priority === taskFilter;
+        return true;
+      }).sort((a,b) => Number(a.done) - Number(b.done));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_tasks')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'مساحة هادئة للمسؤوليات المفاجئة دون أن تفسد روتينك اليومي.' : 'A calm space for unexpected responsibilities without wrecking your daily routine.'}</p>
+            </div>
+            <button type="button" id="addTaskBtn" class="px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-sm font-semibold inline-flex items-center gap-1.5 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i>${state.lang === 'ar' ? 'إضافة مهمة طارئة' : 'Add Task'}
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${['all','pending','done','important','normal','optional'].map(f => `
+              <button type="button" data-tfilter="${f}" class="px-3 py-1.5 rounded-xl text-xs border ${taskFilter === f ? 'bg-blue-500/20 border-blue-400/40 text-blue-200 font-semibold' : 'bg-[#121B2E] border-[#1F2E49] text-slate-400'}">
+                ${f === 'all' ? t('all') : f === 'pending' ? t('pending') : f === 'done' ? t('done') : t('priority_' + f)}
+              </button>`).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${items.map(tk => `
+              <div class="card p-4 flex items-start gap-3 ${tk.done ? 'opacity-65' : ''}">
+                <input type="checkbox" class="habit-check mt-0.5" data-tktoggle="${tk.id}" ${tk.done ? 'checked' : ''} />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold ${tk.done ? 'line-through text-slate-400' : 'text-slate-100'}">${esc(tk.title)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full ${tk.priority === 'important' ? 'bg-amber-500/15 text-amber-300' : tk.priority === 'normal' ? 'bg-blue-500/15 text-blue-300' : 'bg-slate-700/70 text-slate-300'}">${t('priority_' + tk.priority)}</span>
+                    <span class="text-[11px] text-slate-400">${esc(tk.dueDate)}</span>
+                  </div>
+                  ${tk.notes ? `<p class="text-xs text-slate-400 mt-1">${esc(tk.notes)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-tkedit="${tk.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-300 hover:bg-[#1E2D47]"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" data-tkdel="${tk.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-[#1E2D47]"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>`).join('') || `<div class="card p-6 text-center space-y-3">
+                <p class="text-sm text-slate-400">${t('no_data')}</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                  ${['مراقبة المتجر','مساعدة العائلة','مهام مدرسية طارئة','مسؤوليات شخصية'].map(ex => `<button type="button" data-quick-task="${ex}" class="px-3 py-1.5 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-xs text-slate-200">+ ${ex}</button>`).join('')}
+                </div>
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function openTaskModal(task = null) {
+      const tk = task || { title: '', priority: 'normal', dueDate: todayISO(), notes: '' };
+      openModal(task ? (state.lang === 'ar' ? 'تعديل المهمة' : 'Edit Task') : (state.lang === 'ar' ? 'إضافة مهمة طارئة' : 'Add Unexpected Task'), `
+        <form id="tkForm" class="space-y-4">
+          <input name="title" required value="${esc(tk.title)}" placeholder="${state.lang === 'ar' ? 'مثال: مراقبة المتجر أو مساعدة العائلة' : 'e.g. Help family'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          <div class="grid grid-cols-2 gap-3">
+            <select name="priority" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+              <option value="important" ${tk.priority === 'important' ? 'selected' : ''}>${t('priority_important')}</option>
+              <option value="normal" ${tk.priority === 'normal' ? 'selected' : ''}>${t('priority_normal')}</option>
+              <option value="optional" ${tk.priority === 'optional' ? 'selected' : ''}>${t('priority_optional')}</option>
+            </select>
+            <input type="date" name="dueDate" value="${esc(tk.dueDate)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          </div>
+          <textarea name="notes" rows="2" placeholder="${t('notes')}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">${esc(tk.notes || '')}</textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+          </div>
+        </form>`);
+      document.getElementById('tkForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (task) {
+          task.title = fd.get('title').toString().trim();
+          task.priority = fd.get('priority').toString();
+          task.dueDate = fd.get('dueDate').toString() || todayISO();
+          task.notes = fd.get('notes').toString().trim();
+          showToast(t('updated_toast'));
+        } else {
+          state.unexpectedTasks.push({
+            id: uid('ut'),
+            title: fd.get('title').toString().trim(),
+            priority: fd.get('priority').toString(),
+            dueDate: fd.get('dueDate').toString() || todayISO(),
+            done: false,
+            notes: fd.get('notes').toString().trim()
+          });
+          showToast(t('saved_toast'));
+        }
+        saveState(); closeModal(); renderView();
+      });
+    }
+
+    function bindTasks() {
+      document.getElementById('addTaskBtn')?.addEventListener('click', () => openTaskModal());
+      document.querySelectorAll('[data-quick-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.unexpectedTasks.push({ id: uid('ut'), title: btn.dataset.quickTask, priority: 'normal', dueDate: todayISO(), done: false, notes: '' });
+          saveState(); renderView(); showToast(t('saved_toast'));
+        });
+      });
+      document.querySelectorAll('[data-tfilter]').forEach(btn => {
+        btn.addEventListener('click', () => { taskFilter = btn.dataset.tfilter; renderView(); });
+      });
+      document.querySelectorAll('[data-tktoggle]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const tk = state.unexpectedTasks.find(x => x.id === cb.dataset.tktoggle);
+          if (tk) { tk.done = cb.checked; saveState(); renderView(); }
+        });
+      });
+      document.querySelectorAll('[data-tkedit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tk = state.unexpectedTasks.find(x => x.id === btn.dataset.tkedit);
+          if (tk) openTaskModal(tk);
+        });
+      });
+      document.querySelectorAll('[data-tkdel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.unexpectedTasks = state.unexpectedTasks.filter(x => x.id !== btn.dataset.tkdel);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. WEEKLY OVERVIEW VIEW
+    // =========================================================================
+    function getWeeklySummaryData() {
+      const days = Array.from({ length: 7 }, (_, i) => offsetISO(-6 + i));
+      const recordedDays = days.filter(d => state.completions[d] && Object.keys(state.completions[d]).length > 0);
+      const dailyPcts = days.map(d => state.completions[d] ? getDayCompletionStats(d).pct : null);
+      const validPcts = dailyPcts.filter(v => v !== null);
+      const avgCompletion = validPcts.length ? Math.round(validPcts.reduce((a, b) => a + b, 0) / validPcts.length) : null;
+      const prayerDone = recordedDays.reduce((a, d) => a + getDayCompletionStats(d).prayersDone, 0);
+      const prayerTotal = recordedDays.reduce((a, d) => a + getDayCompletionStats(d).prayersTotal, 0);
+      const prayerPct = prayerTotal ? Math.round((prayerDone / prayerTotal) * 100) : null;
+      const quranWeek = state.quranEntries.filter(q => q.date >= days[0]).length;
+      const studyWeek = state.studySessions.filter(s => s.date >= days[0]);
+      const studyMins = studyWeek.reduce((a, b) => a + Number(b.duration || 0), 0);
+      const workoutsWeek = state.workoutHistory.filter(w => w.date >= days[0] && w.status === 'completed').length;
+      const sleepVals = days.map(d => state.sleepLogs[d]?.hours).filter(v => v !== undefined && v !== null);
+      const avgSleep = sleepVals.length ? (sleepVals.reduce((a, b) => a + Number(b), 0) / sleepVals.length).toFixed(1) : null;
+      return { days, recordedCount: recordedDays.length, dailyPcts, avgCompletion, prayerPct, quranWeek, studyCount: studyWeek.length, studyMins, workoutsWeek, avgSleep };
+    }
+
+    function renderWeekly() {
+      const s = getWeeklySummaryData();
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-100">${t('nav_weekly')}</h1>
+            <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'ملخص آخر 7 أيام — نظرة متوازنة ومشجّعة على تقدمك.' : 'Last 7 days summary — a calm, encouraging view of your progress.'}</p>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'متوسط العادات' : 'Habit Consistency'}</div>
+              <div class="text-2xl font-bold text-emerald-300">${s.avgCompletion !== null ? s.avgCompletion + '%' : '—'}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'انتظام الصلاة' : 'Prayer Consistency'}</div>
+              <div class="text-2xl font-bold text-emerald-400">${s.prayerPct !== null ? s.prayerPct + '%' : '—'}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'المذاكرة' : 'Study Time'}</div>
+              <div class="text-2xl font-bold text-blue-300">${(s.studyMins / 60).toFixed(1)} ${state.lang === 'ar' ? 'س' : 'h'}</div>
+              <div class="text-[11px] text-slate-400">${s.studyCount} ${state.lang === 'ar' ? 'جلسات' : 'sessions'}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'النوم / الرياضة / القرآن' : 'Sleep / Workouts / Quran'}</div>
+              <div class="text-sm font-bold text-slate-100 mt-1">${s.avgSleep !== null ? s.avgSleep + 'h' : '—'} • ${s.workoutsWeek}/3 • ${s.quranWeek} ${state.lang === 'ar' ? 'ثمن' : 'thumn'}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'نسبة الإنجاز اليومي (آخر 7 أيام)' : 'Daily Completion (Last 7 Days)'}</h3>
+              <div class="relative h-64"><canvas id="weeklyBarChart"></canvas></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'توزيع المواد الدراسية' : 'Subject Distribution'}</h3>
+              <div class="relative h-64"><canvas id="weeklySubjChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card p-5 bg-emerald-500/5 border-emerald-500/20">
+            <h3 class="font-bold text-sm text-emerald-300 mb-2">${state.lang === 'ar' ? 'نقاط قوة وتحسين بهدوء' : 'Gentle Insights'}</h3>
+            <ul class="space-y-1.5 text-sm text-slate-300 list-disc list-inside">
+              <li>${state.lang === 'ar' ? `حافظت على ${s.prayerPct !== null ? s.prayerPct + '%' : '—'} من الصلوات هذا الأسبوع — ${s.prayerPct >= 80 ? 'ثبات رائع، بارك الله في وقتك.' : 'خطوة خطوة نحو ثبات أعلى.'}` : `Prayer consistency is ${s.prayerPct !== null ? s.prayerPct + '%' : '—'} this week.`}</li>
+              <li>${state.lang === 'ar' ? `متوسط النوم ${s.avgSleep !== null ? s.avgSleep + ' ساعات' : 'لا توجد بيانات نوم مسجّلة'} يومياً.` : `Average sleep is ${s.avgSleep} hours per night.`}</li>
+              <li>${state.lang === 'ar' ? `أنجزت ${s.workoutsWeek} من أصل 3 حصص رياضية مبرمجة.` : `Completed ${s.workoutsWeek} of 3 planned home workouts.`}</li>
+            </ul>
+          </div>
+        </div>`;
+    }
+
+    function bindWeekly() {
+      const s = getWeeklySummaryData();
+      const labels = s.days.map(d => getWeekdayName(new Date(d + 'T12:00:00').getDay()));
+      const barCtx = document.getElementById('weeklyBarChart');
+      if (barCtx) {
+        chartInstances.weeklyBar = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ label: '%', data: s.dailyPcts, backgroundColor: 'rgba(52,211,153,0.7)', borderRadius: 8 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { max: 100, beginAtZero: true, ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' } },
+              x: { ticks: { color: '#94A3B8' }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const subjCtx = document.getElementById('weeklySubjChart');
+      if (subjCtx) {
+        const grouped = {};
+        state.studySessions.filter(st => st.date >= s.days[0]).forEach(st => {
+          grouped[st.subjectId] = (grouped[st.subjectId] || 0) + Number(st.duration || 0);
+        });
+        const keys = Object.keys(grouped);
+        chartInstances.weeklySubj = new Chart(subjCtx, {
+          type: 'doughnut',
+          data: {
+            labels: keys.length ? keys.map(getSubjectLabel) : [state.lang === 'ar' ? 'لا توجد بيانات' : 'No data'],
+            datasets: [{
+              data: keys.length ? keys.map(k => grouped[k]) : [1],
+              backgroundColor: keys.length ? ['#60A5FA','#34D399','#818CF8','#F59E0B','#F472B6','#2DD4BF'] : ['#1E2D47']
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1', boxWidth: 12 } } }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. WEEKLY REVIEW (SUNDAY REFLECTION) VIEW
+    // =========================================================================
+    function renderReview() {
+      const s = getWeeklySummaryData();
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-100">${t('nav_review')}</h1>
+            <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'وقفة هادئة كل يوم أحد لمراجعة أسبوعك بصدق ولطف.' : 'A calm Sunday reflection to review your week honestly and kindly.'}</p>
+          </div>
+          <div class="card p-4 bg-blue-500/8 border-blue-400/25 flex flex-wrap gap-4 text-xs text-blue-200">
+            <span>${state.lang === 'ar' ? `ملخص تلقائي:` : `Auto Summary:`}</span>
+            <span>${state.lang === 'ar' ? `العادات ${s.avgCompletion !== null ? s.avgCompletion + '%' : '—'}` : `Habits ${s.avgCompletion !== null ? s.avgCompletion + '%' : '—'}`}</span>
+            <span>• ${state.lang === 'ar' ? `الصلاة ${s.prayerPct !== null ? s.prayerPct + '%' : '—'}` : `Prayers ${s.prayerPct !== null ? s.prayerPct + '%' : '—'}`}</span>
+            <span>• ${state.lang === 'ar' ? `المذاكرة ${(s.studyMins/60).toFixed(1)} س` : `Study ${(s.studyMins/60).toFixed(1)}h`}</span>
+            <span>• ${state.lang === 'ar' ? `الرياضة ${s.workoutsWeek}/3` : `Workouts ${s.workoutsWeek}/3`}</span>
+            <span>• ${state.lang === 'ar' ? `القرآن ${s.quranWeek} ثمن` : `Quran ${s.quranWeek} thumn`}</span>
+          </div>
+          <form id="reviewForm" class="card p-5 space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-1.5">${state.lang === 'ar' ? '1. ماذا أنجزت هذا الأسبوع؟' : '1. What did I accomplish this week?'}</label>
+              <textarea name="accomplished" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-1.5">${state.lang === 'ar' ? '2. ما الذي واجهت فيه صعوبة؟' : '2. What did I struggle with?'}</label>
+              <textarea name="struggled" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-1.5">${state.lang === 'ar' ? '3. أي العادات كانت الأسهل؟' : '3. Which habits were easiest?'}</label>
+              <textarea name="easiest" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-1.5">${state.lang === 'ar' ? '4. أي العادات أهملتها؟' : '4. Which habits did I neglect?'}</label>
+              <textarea name="neglected" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-1.5">${state.lang === 'ar' ? '5. ما الذي يجب أن أحسّنه الأسبوع القادم؟' : '5. What should I improve next week?'}</label>
+              <textarea name="improve" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100"></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-sm font-semibold">${state.lang === 'ar' ? 'حفظ المراجعة الأسبوعية' : 'Save Weekly Review'}</button>
+            </div>
+          </form>
+
+          <div class="space-y-3">
+            <h3 class="font-bold text-sm text-slate-200">${state.lang === 'ar' ? 'المراجعات السابقة' : 'Saved Historical Reviews'}</h3>
+            ${[...state.weeklyReviews].reverse().map(rv => `
+              <div class="card p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-blue-300">${esc(rv.date)}</span>
+                  <div class="flex items-center gap-3 text-xs text-slate-400">
+                    <span>${rv.avgCompletion}% ${state.lang === 'ar' ? 'عادات' : 'habits'}</span>
+                    <button type="button" data-del-rv="${rv.id}" class="text-rose-300 hover:underline">${t('delete')}</button>
+                  </div>
+                </div>
+                ${rv.accomplished ? `<p class="text-xs text-slate-300"><strong class="text-slate-200">${state.lang === 'ar' ? 'الإنجازات:' : 'Accomplished:'}</strong> ${esc(rv.accomplished)}</p>` : ''}
+                ${rv.improve ? `<p class="text-xs text-emerald-200/90"><strong class="text-emerald-300">${state.lang === 'ar' ? 'للأسبوع القادم:' : 'Next week:'}</strong> ${esc(rv.improve)}</p>` : ''}
+              </div>`).join('') || `<p class="text-xs text-slate-400">${t('no_data')}</p>`}
+          </div>
+        </div>`;
+    }
+
+    function bindReview() {
+      document.querySelectorAll('#reviewForm textarea').forEach(ta => {
+        ta.addEventListener('input', () => {
+          if (!state.reviewDraft) state.reviewDraft = {};
+          state.reviewDraft[ta.name] = ta.value;
+          debouncedSave('reviewDraft', 500);
+        });
+      });
+      document.getElementById('reviewForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const s = getWeeklySummaryData();
+        state.weeklyReviews.push({
+          id: uid('rv'),
+          date: todayISO(),
+          accomplished: fd.get('accomplished').toString().trim(),
+          struggled: fd.get('struggled').toString().trim(),
+          easiest: fd.get('easiest').toString().trim(),
+          neglected: fd.get('neglected').toString().trim(),
+          improve: fd.get('improve').toString().trim(),
+          avgCompletion: s.avgCompletion
+        });
+        saveState(); renderView(); showToast(t('saved_toast'));
+      });
+      document.querySelectorAll('[data-del-rv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.weeklyReviews = state.weeklyReviews.filter(x => x.id !== btn.dataset.delRv);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. SCHOOL COMMITMENTS CALENDAR VIEW
+    // =========================================================================
+    function renderCalendar() {
+      const order = [1, 2, 3, 4, 5, 6, 0]; // Mon -> Sun
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_calendar')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'فترات الدراسة والالتزام الثابتة فقط — الأوقات الفارغة تبقى مرنة للمهام غير المتوقعة.' : 'Fixed occupied school commitments only — open time stays intentionally flexible.'}</p>
+            </div>
+            <button type="button" id="addSlotBtn" class="px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-sm font-semibold inline-flex items-center gap-1.5 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i>${state.lang === 'ar' ? 'إضافة فترة التزام' : 'Add Commitment'}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            ${order.map(wd => {
+              const slots = state.schoolCommitments.filter(s => s.weekday === wd).sort((a,b) => a.start.localeCompare(b.start));
+              return `
+                <div class="card p-4">
+                  <div class="font-bold text-sm text-slate-100 mb-3 flex items-center justify-between">
+                    <span>${getWeekdayName(wd)}</span>
+                    <span class="text-[11px] text-slate-400">${slots.length}</span>
+                  </div>
+                  <div class="space-y-2">
+                    ${slots.map(sl => `
+                      <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-400/25 flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-bold text-blue-300" dir="ltr">${esc(sl.start)} – ${esc(sl.end)}</div>
+                          <div class="text-xs text-slate-200 mt-0.5">${esc(sl.label)}</div>
+                          ${sl.notes ? `<div class="text-[10px] text-slate-400 mt-0.5">${esc(sl.notes)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                          <button type="button" data-sledit="${sl.id}" class="p-1 text-slate-400 hover:text-blue-200"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                          <button type="button" data-sldel="${sl.id}" class="p-1 text-slate-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                        </div>
+                      </div>`).join('') || `<p class="text-xs text-slate-500">${state.lang === 'ar' ? 'وقت مرن بالكامل' : 'Completely open'}</p>`}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function openSlotModal(slot = null) {
+      const sl = slot || { weekday: 1, start: '08:00', end: '12:00', label: 'المدرسة', notes: '' };
+      openModal(slot ? (state.lang === 'ar' ? 'تعديل فترة التزام' : 'Edit Commitment') : (state.lang === 'ar' ? 'إضافة فترة التزام' : 'Add Commitment'), `
+        <form id="slotForm" class="space-y-4">
+          <select name="weekday" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100">
+            ${[1,2,3,4,5,6,0].map(d => `<option value="${d}" ${sl.weekday === d ? 'selected' : ''}>${getWeekdayName(d)}</option>`).join('')}
+          </select>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="time" name="start" required value="${esc(sl.start)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            <input type="time" name="end" required value="${esc(sl.end)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          </div>
+          <input name="label" required value="${esc(sl.label)}" placeholder="${state.lang === 'ar' ? 'المدرسة' : 'School'}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          <input name="notes" value="${esc(sl.notes || '')}" placeholder="${t('notes')}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-[#18243B] text-slate-200">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">${t('save')}</button>
+          </div>
+        </form>`);
+      document.getElementById('slotForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (slot) {
+          slot.weekday = Number(fd.get('weekday'));
+          slot.start = fd.get('start').toString();
+          slot.end = fd.get('end').toString();
+          slot.label = fd.get('label').toString().trim();
+          slot.notes = fd.get('notes').toString().trim();
+          showToast(t('updated_toast'));
+        } else {
+          state.schoolCommitments.push({
+            id: uid('sc'),
+            weekday: Number(fd.get('weekday')),
+            start: fd.get('start').toString(),
+            end: fd.get('end').toString(),
+            label: fd.get('label').toString().trim(),
+            notes: fd.get('notes').toString().trim()
+          });
+          showToast(t('saved_toast'));
+        }
+        saveState(); closeModal(); renderView();
+      });
+    }
+
+    function bindCalendar() {
+      document.getElementById('addSlotBtn')?.addEventListener('click', () => openSlotModal());
+      document.querySelectorAll('[data-sledit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sl = state.schoolCommitments.find(x => x.id === btn.dataset.sledit);
+          if (sl) openSlotModal(sl);
+        });
+      });
+      document.querySelectorAll('[data-sldel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirm(t('confirm_delete_title'), t('confirm_delete_msg'), () => {
+            state.schoolCommitments = state.schoolCommitments.filter(x => x.id !== btn.dataset.sldel);
+            saveState(); renderView(); showToast(t('deleted_toast'));
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 10. STATISTICS & ANALYTICS VIEW
+    // =========================================================================
+    function renderStats() {
+      const hasAnyData = Object.keys(state.completions).length > 0 || state.studySessions.length > 0 || Object.keys(state.sleepLogs).length > 0 || state.quranEntries.length > 0 || state.workoutHistory.length > 0;
+      if (!hasAnyData) {
+        return `
+          <div class="space-y-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_stats')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'تُحسب جميع الرسوم من بياناتك الفعلية فقط.' : 'All charts are calculated strictly from your real recorded data.'}</p>
+            </div>
+            <div class="card p-10 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center text-blue-300 mx-auto">
+                <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-200">${t('no_data')}</h3>
+              <p class="text-xs text-slate-400 max-w-md mx-auto">${state.lang === 'ar' ? 'لن نعرض نسباً وهمية أو رسوماً بيانية مصطنعة. ابدأ بتسجيل عادة أو جلسة مذاكرة أو نومك اليوم لتظهر الإحصائيات هنا.' : 'No placeholder percentages or fake growth charts are shown. Log your first habit, study session, or sleep entry to unlock live analytics.'}</p>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-100">${t('nav_stats')}</h1>
+              <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'مؤشرات واضحة وبسيطة تساعدك على فهم نمط حياتك دون أرقام وهمية.' : 'Clear, understandable metrics to track your real consistency.'}</p>
+            </div>
+            <div class="flex gap-1.5">
+              ${[7, 14, 30].map(r => `
+                <button type="button" data-srange="${r}" class="px-3 py-1.5 rounded-xl text-xs border ${statsRange === r ? 'bg-blue-500/20 border-blue-400/40 text-blue-200 font-semibold' : 'bg-[#121B2E] border-[#1F2E49] text-slate-400'}">${r} ${state.lang === 'ar' ? 'يوم' : 'd'}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'منحنى إنجاز العادات اليومي' : 'Daily Habit Completion Trend'}</h3>
+              <div class="relative h-64"><canvas id="statsTrendChart"></canvas></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'الاستمرارية حسب الفئة' : 'Consistency by Category'}</h3>
+              <div class="relative h-64"><canvas id="statsCatChart"></canvas></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'ساعات النوم اليومية' : 'Sleep Hours Trend'}</h3>
+              <div class="relative h-64"><canvas id="statsSleepChart"></canvas></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold text-sm text-slate-100 mb-3">${state.lang === 'ar' ? 'مدة المذاكرة حسب المادة' : 'Study Duration by Subject'}</h3>
+              <div class="relative h-64"><canvas id="statsStudyChart"></canvas></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindStats() {
+      document.querySelectorAll('[data-srange]').forEach(btn => {
+        btn.addEventListener('click', () => { statsRange = Number(btn.dataset.srange); renderView(); });
+      });
+      const days = Array.from({ length: statsRange }, (_, i) => offsetISO(-(statsRange - 1) + i));
+      const shortLabels = days.map(d => d.slice(5));
+
+      const tCtx = document.getElementById('statsTrendChart');
+      if (tCtx) {
+        chartInstances.stTrend = new Chart(tCtx, {
+          type: 'line',
+          data: {
+            labels: shortLabels,
+            datasets: [{
+              label: '%',
+              data: days.map(d => getDayCompletionStats(d).pct),
+              borderColor: '#34D399',
+              backgroundColor: 'rgba(52,211,153,0.12)',
+              fill: true, tension: 0.35, pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { max: 100, beginAtZero: true, ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' } },
+              x: { ticks: { color: '#94A3B8', maxTicksLimit: 8 }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const cCtx = document.getElementById('statsCatChart');
+      if (cCtx) {
+        const cats = ['islamic', 'academic', 'physical', 'discipline'];
+        const catPcts = cats.map(cat => {
+          const hs = state.habits.filter(h => h.category === cat && h.active);
+          if (!hs.length) return 0;
+          let due = 0, done = 0;
+          days.forEach(d => {
+            const cmap = state.completions[d] || {};
+            hs.forEach(h => { if (isHabitDueOn(h, d)) { due++; if (cmap[h.id]) done++; } });
+          });
+          return due ? Math.round((done / due) * 100) : 0;
+        });
+        chartInstances.stCat = new Chart(cCtx, {
+          type: 'bar',
+          data: {
+            labels: cats.map(c => t('cat_' + c)),
+            datasets: [{ data: catPcts, backgroundColor: ['#34D399','#60A5FA','#2DD4BF','#818CF8'], borderRadius: 8 }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { max: 100, beginAtZero: true, ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' } },
+              y: { ticks: { color: '#CBD5E1' }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const slCtx = document.getElementById('statsSleepChart');
+      if (slCtx) {
+        chartInstances.stSleep = new Chart(slCtx, {
+          type: 'line',
+          data: {
+            labels: shortLabels,
+            datasets: [{
+              label: state.lang === 'ar' ? 'ساعات' : 'Hours',
+              data: days.map(d => state.sleepLogs[d]?.hours ?? null),
+              borderColor: '#818CF8', backgroundColor: 'rgba(129,140,248,0.12)', fill: true, tension: 0.35, spanGaps: true
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { min: 4, max: 11, ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' } },
+              x: { ticks: { color: '#94A3B8', maxTicksLimit: 8 }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const stCtx = document.getElementById('statsStudyChart');
+      if (stCtx) {
+        chartInstances.stStudy = new Chart(stCtx, {
+          type: 'bar',
+          data: {
+            labels: state.subjects.map(s => state.lang === 'en' ? s.nameEn : s.nameAr),
+            datasets: [{
+              data: state.subjects.map(s => state.studySessions.filter(x => x.subjectId === s.id).reduce((a, b) => a + Number(b.duration || 0), 0)),
+              backgroundColor: 'rgba(96,165,250,0.7)', borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { color: '#94A3B8' }, grid: { color: '#1F2E49' } },
+              x: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 11. SETTINGS & SUPABASE SYNC VIEW
+    // =========================================================================
+    function renderSettings() {
+      const hasSupa = !!(state.supabaseUrl && state.supabaseAnonKey);
+      return `
+        <div class="space-y-6 max-w-3xl">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-100">${t('nav_settings')}</h1>
+            <p class="text-sm text-slate-400 mt-0.5">${state.lang === 'ar' ? 'إدارة اللغة، النسخ الاحتياطي، وربط قاعدة بيانات Supabase.' : 'Manage language, backups, and Supabase connection settings.'}</p>
+          </div>
+
+          <div class="card p-5 space-y-4">
+            <h3 class="font-bold text-sm text-slate-100">${state.lang === 'ar' ? 'الملف الشخصي واللغة' : 'Profile & Language'}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'الاسم المعروض' : 'Display Name'}</label>
+                <input id="profileNameInput" value="${esc(state.profileName)}" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">${state.lang === 'ar' ? 'لغة الواجهة' : 'Interface Language'}</label>
+                <button type="button" id="settingsLangBtn" class="w-full px-3 py-2 rounded-xl bg-[#18243B] border border-[#2A3E5F] text-sm text-blue-300 font-medium">
+                  ${state.lang === 'ar' ? 'التبديل إلى English (LTR)' : 'Switch to العربية (RTL)'}
+                </button>
+              </div>
+            </div>
+            <button type="button" id="saveProfileBtn" class="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-semibold">${t('save')}</button>
+          </div>
+
+          <div class="card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm text-slate-100">${state.lang === 'ar' ? 'إعدادات Supabase (قاعدة البيانات والمصادقة)' : 'Supabase Database & Auth'}</h3>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full ${hasSupa ? 'bg-emerald-500/15 text-emerald-300' : 'bg-blue-500/15 text-blue-300'}">${hasSupa ? t('supabase_ready') : t('local_mode')}</span>
+            </div>
+            <p class="text-xs text-slate-400">${state.lang === 'ar' ? 'التطبيق يعمل الآن بشكل محلي محفوظ. للربط بحسابك الخاص على Supabase مع سياسات الأمان RLS ومصادقة البريد/Google، شغّل ملف supabase/schema.sql من حزمة الملفات المرفقة ثم أدخل بيانات مشروعك هنا:' : 'Currently running in local persistent mode. To connect your private Supabase project with RLS & Email/Google Auth, run supabase/schema.sql from the companion kit and enter your keys below:'}</p>
+            <div class="space-y-3">
+              <input id="supaUrlInput" value="${esc(state.supabaseUrl)}" placeholder="https://your-project.supabase.co" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+              <input id="supaKeyInput" value="${esc(state.supabaseAnonKey)}" placeholder="Supabase Anon Public Key" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-[#2A3E5F] text-sm text-slate-100" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="saveSupaBtn" class="px-4 py-2 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-200 text-sm font-semibold">${state.lang === 'ar' ? 'حفظ إعدادات الربط' : 'Save Connection Keys'}</button>
+              <button type="button" id="copySqlBtn" class="px-4 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-sm text-slate-200 inline-flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i>${state.lang === 'ar' ? 'نسخ كود Supabase SQL' : 'Copy Supabase SQL'}
+              </button>
+            </div>
+          </div>
+
+          <div class="card p-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-100">${state.lang === 'ar' ? 'النسخ الاحتياطي وإدارة البيانات' : 'Backup & Data Management'}</h3>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="exportJsonBtn" class="px-4 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-sm text-slate-200 inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i>${state.lang === 'ar' ? 'تصدير نسخة JSON' : 'Export JSON Backup'}
+              </button>
+              <label class="cursor-pointer px-4 py-2 rounded-xl bg-[#18243B] hover:bg-[#223352] border border-[#2A3E5F] text-sm text-slate-200 inline-flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-4 h-4"></i>${state.lang === 'ar' ? 'استيراد نسخة JSON' : 'Import JSON Backup'}
+                <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+              </label>
+              <button type="button" id="resetDemoBtn" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-sm text-rose-300">
+                ${state.lang === 'ar' ? 'استعادة البيانات الأولية' : 'Reset Demo Data'}
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindSettings() {
+      document.getElementById('settingsLangBtn')?.addEventListener('click', toggleLang);
+      document.getElementById('saveProfileBtn')?.addEventListener('click', () => {
+        state.profileName = document.getElementById('profileNameInput').value.trim() || state.profileName;
+        saveState(); applyLanguage(); showToast(t('saved_toast'));
+      });
+      const EMBEDDED_SUPABASE_SQL = `-- ============================================================
+-- MY DAY — Personal Life Tracker
+-- Complete Supabase PostgreSQL Schema + Row Level Security (RLS)
+-- Run this in your Supabase SQL Editor
+-- ============================================================
+
+-- Enable UUID extension
+create extension if not exists "uuid-ossp";
+
+-- 1. PROFILES
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null default '',
+  language text not null default 'ar' check (language in ('ar', 'en')),
+  wake_time text not null default '05:30',
+  daily_quran_goal_thumn integer not null default 1 check (daily_quran_goal_thumn > 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+create policy "Users can view own profile" on public.profiles for select using (auth.uid() = id);
+create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
+create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
+
+-- Automatically create profile on signup
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)));
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 2. HABITS
+create table if not exists public.habits (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  category text not null check (category in ('islamic', 'academic', 'physical', 'discipline')),
+  frequency_type text not null default 'daily' check (frequency_type in ('daily', 'weekdays')),
+  weekdays integer[] not null default '{0,1,2,3,4,5,6}', -- 0=Sun..6=Sat
+  notes text default '',
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_habits_user on public.habits(user_id);
+alter table public.habits enable row level security;
+create policy "Users manage own habits" on public.habits for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 3. HABIT COMPLETIONS
+create table if not exists public.habit_completions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  habit_id uuid not null references public.habits(id) on delete cascade,
+  completed_date date not null default current_date,
+  note text default '',
+  created_at timestamptz not null default now(),
+  unique (habit_id, completed_date)
+);
+
+create index if not exists idx_habit_completions_user_date on public.habit_completions(user_id, completed_date);
+alter table public.habit_completions enable row level security;
+create policy "Users manage own habit completions" on public.habit_completions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 4. ROUTINES (Morning, Before School, After School, Evening, Before Sleep)
+create table if not exists public.routines (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  slug text not null check (slug in ('morning', 'before_school', 'after_school', 'evening', 'before_sleep')),
+  title_ar text not null,
+  title_en text not null,
+  hint_ar text default '',
+  sort_order integer not null default 0,
+  unique (user_id, slug)
+);
+
+alter table public.routines enable row level security;
+create policy "Users manage own routines" on public.routines for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 5. ROUTINE ITEMS
+create table if not exists public.routine_items (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  routine_id uuid not null references public.routines(id) on delete cascade,
+  title text not null,
+  sort_order integer not null default 0,
+  last_completed_date date
+);
+
+create index if not exists idx_routine_items_routine on public.routine_items(routine_id);
+alter table public.routine_items enable row level security;
+create policy "Users manage own routine items" on public.routine_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 6. SUBJECTS
+create table if not exists public.subjects (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name_ar text not null,
+  name_en text not null,
+  color text not null default '#60A5FA',
+  needs_attention boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.subjects enable row level security;
+create policy "Users manage own subjects" on public.subjects for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 7. STUDY SESSIONS
+create table if not exists public.study_sessions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  session_date date not null default current_date,
+  duration_minutes integer not null check (duration_minutes > 0),
+  topic text not null,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_study_sessions_user_date on public.study_sessions(user_id, session_date);
+alter table public.study_sessions enable row level security;
+create policy "Users manage own study sessions" on public.study_sessions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 8. EXAMS & GRADES
+create table if not exists public.exams (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  title text not null,
+  exam_date date not null,
+  grade numeric(5,2),
+  max_grade numeric(5,2) not null default 20,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.exams enable row level security;
+create policy "Users manage own exams" on public.exams for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 9. QURAN PROGRESS (baseline + new memorization)
+create table if not exists public.quran_progress (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  surah_name text not null,
+  hizb integer not null check (hizb between 1 and 60),
+  thumn integer not null check (thumn between 1 and 8),
+  quality text not null check (quality in ('excellent', 'good', 'needs_revision')),
+  entry_date date not null default current_date,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_quran_progress_user_date on public.quran_progress(user_id, entry_date);
+alter table public.quran_progress enable row level security;
+create policy "Users manage own quran progress" on public.quran_progress for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 10. QURAN REVISIONS
+create table if not exists public.quran_revisions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  surah_name text not null,
+  hizb integer not null check (hizb between 1 and 60),
+  quality text not null check (quality in ('excellent', 'good', 'needs_revision')),
+  revision_date date not null default current_date,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.quran_revisions enable row level security;
+create policy "Users manage own quran revisions" on public.quran_revisions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 11. WORKOUTS
+create table if not exists public.workouts (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  planned_weekday integer not null check (planned_weekday between 0 and 6),
+  scheduled_date date,
+  status text not null default 'planned' check (status in ('planned', 'completed', 'skipped', 'rescheduled')),
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.workouts enable row level security;
+create policy "Users manage own workouts" on public.workouts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 12. WORKOUT EXERCISES
+create table if not exists public.workout_exercises (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  workout_id uuid not null references public.workouts(id) on delete cascade,
+  name text not null,
+  sets integer not null default 3,
+  reps text not null default '10-12',
+  is_completed boolean not null default false,
+  progression_note text default '',
+  sort_order integer not null default 0
+);
+
+alter table public.workout_exercises enable row level security;
+create policy "Users manage own workout exercises" on public.workout_exercises for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 13. UNEXPECTED TASKS
+create table if not exists public.unexpected_tasks (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  priority text not null default 'normal' check (priority in ('important', 'normal', 'optional')),
+  due_date date not null default current_date,
+  is_completed boolean not null default false,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.unexpected_tasks enable row level security;
+create policy "Users manage own unexpected tasks" on public.unexpected_tasks for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 14. WEEKLY REVIEWS
+create table if not exists public.weekly_reviews (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  week_start date not null,
+  accomplished text default '',
+  struggled_with text default '',
+  easiest_habits text default '',
+  neglected_habits text default '',
+  improve_next_week text default '',
+  summary_snapshot jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique (user_id, week_start)
+);
+
+alter table public.weekly_reviews enable row level security;
+create policy "Users manage own weekly reviews" on public.weekly_reviews for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 15. SLEEP LOGS
+create table if not exists public.sleep_logs (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  log_date date not null default current_date,
+  hours numeric(3,1) not null check (hours between 0 and 24),
+  quality text not null default 'good' check (quality in ('excellent', 'good', 'fair', 'poor')),
+  notes text default '',
+  unique (user_id, log_date)
+);
+
+alter table public.sleep_logs enable row level security;
+create policy "Users manage own sleep logs" on public.sleep_logs for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 16. SCHOOL COMMITMENTS (Calendar fixed occupied slots)
+create table if not exists public.school_commitments (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  weekday integer not null check (weekday between 0 and 6), -- 0=Sun..6=Sat
+  start_time time not null,
+  end_time time not null,
+  label text not null default 'المدرسة',
+  notes text default ''
+);
+
+alter table public.school_commitments enable row level security;
+create policy "Users manage own school commitments" on public.school_commitments for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 17. USER APP STATE (Atomic auto-sync mirror with strict RLS & conflict timestamp)
+create table if not exists public.user_app_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  sync_version bigint not null default 1 check (sync_version > 0),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_app_state enable row level security;
+create policy "Users manage own app state" on public.user_app_state
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Auto-update updated_at trigger
+create or replace function public.touch_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_user_app_state_updated on public.user_app_state;
+create trigger trg_user_app_state_updated
+  before update on public.user_app_state
+  for each row execute function public.touch_updated_at();
+`;
+      document.getElementById('copySqlBtn')?.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(EMBEDDED_SUPABASE_SQL).then(() => {
+            showToast(state.lang === 'ar' ? 'تم نسخ كود SQL بنجاح' : 'SQL schema copied');
+          }).catch(() => fallbackCopy(EMBEDDED_SUPABASE_SQL));
+        } else {
+          fallbackCopy(EMBEDDED_SUPABASE_SQL);
+        }
+      });
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(state.lang === 'ar' ? 'تم نسخ كود SQL بنجاح' : 'SQL schema copied'); } catch (e) {}
+        ta.remove();
+      }
+      document.getElementById('saveSupaBtn')?.addEventListener('click', () => {
+        state.supabaseUrl = document.getElementById('supaUrlInput').value.trim();
+        state.supabaseAnonKey = document.getElementById('supaKeyInput').value.trim();
+        initSupabaseClient();
+        saveState(); applyLanguage(); showToast(t('saved_toast'));
+      });
+      document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `my-day-backup-${todayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast(t('saved_toast'));
+      });
+      document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && Array.isArray(parsed.habits)) {
+              state = Object.assign(createDefaultState(), parsed);
+              saveState(); applyLanguage(); showToast(t('saved_toast'));
+            } else {
+              showToast(state.lang === 'ar' ? 'ملف غير صالح' : 'Invalid backup file', 'error');
+            }
+          } catch (err) {
+            showToast(state.lang === 'ar' ? 'تعذّر قراءة الملف' : 'Could not read file', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('resetDemoBtn')?.addEventListener('click', () => {
+        openConfirm(
+          state.lang === 'ar' ? 'استعادة البيانات الأولية' : 'Reset Demo Data',
+          state.lang === 'ar' ? 'سيتم استبدال بياناتك الحالية بالبيانات الافتراضية.' : 'This will replace your current data with defaults.',
+          () => {
+            state = createDefaultState();
+            saveState(); applyLanguage(); showToast(t('updated_toast'));
+          }
+        );
+      });
+    }
+
+    // Boot
+    initSupabaseClient();
+    applyLanguage();
+    updateSaveStatusUI('saved');
+  </script>
+</body>
+</html>
